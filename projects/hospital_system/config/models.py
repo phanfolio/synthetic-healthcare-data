@@ -34,6 +34,8 @@ class HospitalSystemConfig(BaseModel):
     facilities: list[FacilitySpec]
     departments: dict[str, DepartmentSpec]
     demographics: PersonConfig
+    roles: list[str]
+    shift_types: list[str]
     num_patients: int = Field(gt=0)
     num_employees: int = Field(gt=0)
 

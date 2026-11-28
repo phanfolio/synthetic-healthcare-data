@@ -44,3 +44,12 @@ demographics:
 
 num_patients: 25000
 num_employees: 1500
+
+roles:
+  - Registered Nurse
+  - Physician
+  - Nurse Practitioner
+  - Certified Nursing Assistant
+  - Respiratory Therapist
+  - Pharmacist
+shift_types: [Day, Evening, Night]

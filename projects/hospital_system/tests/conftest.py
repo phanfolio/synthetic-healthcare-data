@@ -30,6 +30,8 @@ def config() -> HospitalSystemConfig:
             race={"White": 0.6, "Black": 0.2, "Hispanic": 0.2},
             age_groups=[AgeGroup(label="adult", min=18, max=64, weight=1.0)],
         ),
+        roles=["Registered Nurse", "Physician"],
+        shift_types=["Day", "Night"],
         num_patients=100,
         num_employees=50,
     )
