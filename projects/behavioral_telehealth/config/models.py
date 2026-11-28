@@ -5,6 +5,8 @@ from pathlib import Path
 import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
+from common.generators.person import PersonConfig
+
 
 class PayerSpec(BaseModel):
     """A payer and the plans it offers."""
@@ -18,8 +20,9 @@ class PayerSpec(BaseModel):
 class BehavioralTelehealthConfig(BaseModel):
     """Project configuration for the behavioral-telehealth archetype.
 
-    Business assumptions (states, specialties, payers, population sizes) are
-    externalized here so runs are reproducible and every value is explicit.
+    Business assumptions (states, specialties, payers, population sizes, and
+    categorical domains) are externalized here so runs are reproducible and
+    every value is explicit rather than hardcoded in generators.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -27,6 +30,10 @@ class BehavioralTelehealthConfig(BaseModel):
     states: list[str]
     specialties: list[str]
     payers: list[PayerSpec]
+    referral_sources: list[str]
+    presenting_concerns: list[str]
+    services: list[str]
+    demographics: PersonConfig
     num_providers: int = Field(gt=0)
     num_patients: int = Field(gt=0)
     appointment_duration_minutes: int = 30

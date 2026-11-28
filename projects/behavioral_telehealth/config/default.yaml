@@ -20,6 +20,30 @@ payers:
   - name: Medicaid
     plans: [Managed Care]
 
+referral_sources: [Self, Provider Referral, Insurance Directory, Google Ads, Social Media]
+presenting_concerns:
+  - Depression
+  - Anxiety
+  - ADHD
+  - PTSD
+  - Substance Use
+  - Bipolar Disorder
+  - OCD
+services:
+  - Psychiatric Evaluation
+  - Medication Management
+  - Individual Therapy
+  - Group Therapy
+
+demographics:
+  locale: en_US
+  sex: {M: 0.48, F: 0.52}
+  race: {White: 0.60, Black: 0.12, Hispanic: 0.18, Asian: 0.06, Other: 0.04}
+  age_groups:
+    - {label: child, min: 6, max: 17, weight: 0.10}
+    - {label: adult, min: 18, max: 64, weight: 0.75}
+    - {label: senior, min: 65, max: 89, weight: 0.15}
+
 num_providers: 100
 num_patients: 10000
 appointment_duration_minutes: 30
