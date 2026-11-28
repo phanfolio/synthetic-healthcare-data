@@ -31,6 +31,7 @@ def test_staffing_costs_reference_shifts_and_positive(config, period):
 
 
 def test_pipeline_end_to_end(config, period, tmp_path):
+    from common.config.models import DefectConfig
     from projects.hospital_system.pipeline import run_pipeline
 
     out = run_pipeline(config, period, seed=42, output_root=tmp_path)
@@ -38,6 +39,21 @@ def test_pipeline_end_to_end(config, period, tmp_path):
     manifest = out["manifest"]
     assert manifest.datasets
     assert (tmp_path / "hospital_system" / "manifests" / "manifest.json").exists()
+
+    out2 = run_pipeline(
+        config,
+        period,
+        seed=42,
+        output_root=tmp_path,
+        defects=DefectConfig(enabled=True, rates={"duplicate": 0.05, "missing": 0.05}),
+    )
+    assert out2["defects"]
+    assert (
+        tmp_path / "hospital_system" / "ground_truth" / "org_system" / "facility.parquet"
+    ).exists()
+    assert (
+        tmp_path / "hospital_system" / "defects" / "manifest" / "defect_manifest.parquet"
+    ).exists()
 
 
 def test_finance_deterministic(config, period):

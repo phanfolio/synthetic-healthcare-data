@@ -5,7 +5,8 @@ from pathlib import Path
 
 import polars as pl
 
-from common.config.models import SimulationPeriod
+from common.config.models import DefectConfig, SimulationPeriod
+from common.exporters.defects import DefectInjector
 from common.exporters.exporter import Exporter
 from common.exporters.manifest import DatasetEntry, GenerationManifest, file_checksum
 from common.simulation.rng import RNGManager
@@ -81,6 +82,7 @@ def run_pipeline(
     period: SimulationPeriod,
     seed: int = 42,
     output_root: Path = Path("outputs"),
+    defects: DefectConfig | None = None,
 ) -> dict:
     datasets = generate(config, period, seed)
     report = validate(datasets)
@@ -97,9 +99,28 @@ def run_pipeline(
     )
 
     exporter = Exporter(root=output_root, project="hospital_system")
+
     for entity, records in datasets.items():
-        df = _to_df(records)
+        exporter.write(
+            "ground_truth",
+            SOURCE_SYSTEMS[entity],
+            entity,
+            _to_df(records),
+            formats=("parquet", "csv"),
+        )
+
+    injector = (
+        DefectInjector(RNGManager(seed).stream("defects"), defects.rates) if defects else None
+    )
+    defect_rows: list[dict] = []
+    for entity, records in datasets.items():
         system = SOURCE_SYSTEMS[entity]
+        if injector is not None and defects.enabled:
+            source_records, rows = injector.inject(records, entity, _injectable_columns(records))
+            defect_rows.extend(rows)
+        else:
+            source_records = records
+        df = _to_df(source_records)
         paths = exporter.write("source", system, entity, df, formats=("parquet", "csv"))
         for path in paths:
             manifest.add_dataset(
@@ -108,13 +129,28 @@ def run_pipeline(
                     source_system=system,
                     category="source",
                     format=path.suffix.lstrip("."),
-                    record_count=len(records),
+                    record_count=len(source_records),
                     checksum=file_checksum(path),
                 )
             )
 
+    if defect_rows:
+        exporter.write(
+            "defects",
+            "manifest",
+            "defect_manifest",
+            _to_df(defect_rows),
+            formats=("parquet", "csv"),
+        )
+
     manifest.write(output_root / "hospital_system" / "manifests" / "manifest.json")
-    return {"manifest": manifest, "validation": report}
+    return {"manifest": manifest, "validation": report, "defects": defect_rows}
+
+
+def _injectable_columns(records: list[dict]) -> list[str]:
+    if not records:
+        return []
+    return [k for k in records[0] if not k.endswith("_id")]
 
 
 def _to_df(records: list[dict]) -> pl.DataFrame:
