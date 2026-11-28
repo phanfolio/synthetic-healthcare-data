@@ -40,6 +40,11 @@ class BehavioralTelehealthConfig(BaseModel):
     no_show_rate: float = Field(ge=0.0, le=1.0, default=0.15)
     cancellation_rate: float = Field(ge=0.0, le=1.0, default=0.15)
     scheduling_lead_days: int = Field(ge=0, default=1)
+    service_codes: dict[str, str]
+    service_fees: dict[str, float]
+    denial_reasons: list[str]
+    claim_denial_rate: float = Field(ge=0.0, le=1.0, default=0.10)
+    resubmission_rate: float = Field(ge=0.0, le=1.0, default=0.5)
 
     @classmethod
     def from_yaml(cls, path: Path) -> BehavioralTelehealthConfig:

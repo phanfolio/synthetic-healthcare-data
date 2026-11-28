@@ -21,16 +21,37 @@ from .generators.insurance import InsuranceGenerator
 from .generators.patient import PatientGenerator
 from .generators.provider import ProviderGenerator
 from .generators.schedule import ScheduleGenerator
+from .simulation.claims import ClaimsSimulation
 from .simulation.scheduling import SchedulingSimulation
 
+SOURCE_SYSTEMS = {
+    "payer": "insurance_system",
+    "plan": "insurance_system",
+    "provider": "credentialing_system",
+    "state_license": "credentialing_system",
+    "network_participation": "credentialing_system",
+    "patient": "intake_system",
+    "patient_coverage": "insurance_system",
+    "intake": "intake_system",
+    "provider_schedule": "scheduling_system",
+    "time_off": "scheduling_system",
+    "appointment_slot": "scheduling_system",
+    "scheduling_request": "scheduling_system",
+    "appointment": "scheduling_system",
+    "appointment_status_history": "scheduling_system",
+    "encounter": "ehr_system",
+    "assessment": "ehr_system",
+    "claim": "revenue_system",
+    "claim_line": "revenue_system",
+    "claim_event": "revenue_system",
+    "payment": "revenue_system",
+}
 
-def run_pipeline(
-    config: BehavioralTelehealthConfig,
-    period: SimulationPeriod,
-    seed: int = 42,
-    output_root: Path = Path("outputs"),
-) -> dict:
-    """Run the full behavioral-telehealth generation, export, and validation."""
+
+def generate(
+    config: BehavioralTelehealthConfig, period: SimulationPeriod, seed: int = 42
+) -> dict[str, list[dict]]:
+    """Run all generators and simulations, returning entity -> records."""
 
     rng = RNGManager(seed)
 
@@ -39,6 +60,7 @@ def run_pipeline(
     patient_gen = PatientGenerator(rng.stream("patient"), config, period, seed=seed)
     schedule_gen = ScheduleGenerator(rng.stream("schedule"), config, period)
     clinical = ClinicalGenerator(rng.stream("clinical"), config)
+    claims_sim = ClaimsSimulation(rng.stream("claims"), config, period)
 
     payers = insurance.payers()
     plans = insurance.plans()
@@ -52,34 +74,46 @@ def run_pipeline(
     time_off = schedule_gen.time_off()
     slots = schedule_gen.slots(schedules, time_off)
 
-    sim = SchedulingSimulation(rng.stream("scheduling"), config, period)
-    result = sim.run(intakes, patients, coverage, licenses, network, slots)
+    scheduling = SchedulingSimulation(rng.stream("scheduling"), config, period)
+    result = scheduling.run(intakes, patients, coverage, licenses, network, slots)
 
     encounters = clinical.encounters(result["appointments"], result["scheduling_requests"], intakes)
     assessments = clinical.assessments(encounters)
+    claims = claims_sim.run(encounters, coverage)
 
-    datasets: dict[str, tuple[str, list[dict]]] = {
-        "payer": ("insurance_system", payers),
-        "plan": ("insurance_system", plans),
-        "provider": ("credentialing_system", providers),
-        "state_license": ("credentialing_system", licenses),
-        "network_participation": ("credentialing_system", network),
-        "patient": ("intake_system", patients),
-        "patient_coverage": ("insurance_system", coverage),
-        "intake": ("intake_system", intakes),
-        "provider_schedule": ("scheduling_system", schedules),
-        "time_off": ("scheduling_system", time_off),
-        "appointment_slot": ("scheduling_system", result["slots"]),
-        "scheduling_request": ("scheduling_system", result["scheduling_requests"]),
-        "appointment": ("scheduling_system", result["appointments"]),
-        "appointment_status_history": (
-            "scheduling_system",
-            result["appointment_status_history"],
-        ),
-        "encounter": ("ehr_system", encounters),
-        "assessment": ("ehr_system", assessments),
+    return {
+        "payer": payers,
+        "plan": plans,
+        "provider": providers,
+        "state_license": licenses,
+        "network_participation": network,
+        "patient": patients,
+        "patient_coverage": coverage,
+        "intake": intakes,
+        "provider_schedule": schedules,
+        "time_off": time_off,
+        "appointment_slot": result["slots"],
+        "scheduling_request": result["scheduling_requests"],
+        "appointment": result["appointments"],
+        "appointment_status_history": result["appointment_status_history"],
+        "encounter": encounters,
+        "assessment": assessments,
+        "claim": claims["claims"],
+        "claim_line": claims["claim_lines"],
+        "claim_event": claims["claim_events"],
+        "payment": claims["payments"],
     }
 
+
+def run_pipeline(
+    config: BehavioralTelehealthConfig,
+    period: SimulationPeriod,
+    seed: int = 42,
+    output_root: Path = Path("outputs"),
+) -> dict:
+    """Run generation, export datasets, validate, and write a manifest."""
+
+    datasets = generate(config, period, seed)
     report = validate(datasets)
 
     run_id = f"run-{seed}"
@@ -94,8 +128,9 @@ def run_pipeline(
     )
 
     exporter = Exporter(root=output_root, project="behavioral_telehealth")
-    for entity, (system, records) in datasets.items():
+    for entity, records in datasets.items():
         df = _to_df(records)
+        system = SOURCE_SYSTEMS[entity]
         paths = exporter.write("source", system, entity, df, formats=("parquet", "csv"))
         for path in paths:
             manifest.add_dataset(
@@ -117,9 +152,9 @@ def _to_df(records: list[dict]) -> pl.DataFrame:
     return pl.DataFrame() if not records else pl.DataFrame(records)
 
 
-def validate(datasets: dict[str, tuple[str, list[dict]]]) -> ValidationReport:
+def validate(datasets: dict[str, list[dict]]) -> ValidationReport:
     report = ValidationReport()
-    frames = {name: _to_df(records) for name, (_, records) in datasets.items()}
+    frames = {name: _to_df(records) for name, records in datasets.items()}
 
     ri_checks = [
         ("appointment", "patient_id", "patient", "patient_id"),
@@ -135,6 +170,12 @@ def validate(datasets: dict[str, tuple[str, list[dict]]]) -> ValidationReport:
         ("network_participation", "plan_id", "plan", "plan_id"),
         ("state_license", "provider_id", "provider", "provider_id"),
         ("intake", "patient_id", "patient", "patient_id"),
+        ("claim", "encounter_id", "encounter", "encounter_id"),
+        ("claim", "patient_id", "patient", "patient_id"),
+        ("claim", "provider_id", "provider", "provider_id"),
+        ("claim_line", "claim_id", "claim", "claim_id"),
+        ("claim_event", "claim_id", "claim", "claim_id"),
+        ("payment", "claim_id", "claim", "claim_id"),
     ]
     for child, fk, parent, pk in ri_checks:
         child_df = frames.get(child)

@@ -50,3 +50,23 @@ appointment_duration_minutes: 30
 no_show_rate: 0.15
 cancellation_rate: 0.15
 scheduling_lead_days: 1
+
+# Hypothetical service codes and charges — NOT commercial reimbursement rates.
+service_codes:
+  Psychiatric Evaluation: "90792"
+  Medication Management: "99214"
+  Individual Therapy: "90837"
+  Group Therapy: "90853"
+service_fees:
+  Psychiatric Evaluation: 250.0
+  Medication Management: 150.0
+  Individual Therapy: 175.0
+  Group Therapy: 60.0
+
+denial_reasons:
+  - Missing information
+  - Service not covered
+  - Prior authorization required
+  - Duplicate claim
+claim_denial_rate: 0.10
+resubmission_rate: 0.5

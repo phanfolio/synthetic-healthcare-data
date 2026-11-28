@@ -33,4 +33,7 @@ def config() -> BehavioralTelehealthConfig:
         ),
         num_providers=10,
         num_patients=100,
+        service_codes={"Psychiatric Evaluation": "90792", "Therapy": "90837"},
+        service_fees={"Psychiatric Evaluation": 250.0, "Therapy": 175.0},
+        denial_reasons=["Missing information", "Service not covered"],
     )
