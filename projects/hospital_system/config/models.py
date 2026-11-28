@@ -38,6 +38,10 @@ class HospitalSystemConfig(BaseModel):
     shift_types: list[str]
     num_patients: int = Field(gt=0)
     num_employees: int = Field(gt=0)
+    los_days: dict[str, float]
+    ed_arrival_rate_per_day: float = Field(gt=0)
+    elective_arrival_rate_per_day: float = Field(ge=0)
+    turnover_hours: float = Field(ge=0)
 
     @classmethod
     def from_yaml(cls, path: Path) -> HospitalSystemConfig:

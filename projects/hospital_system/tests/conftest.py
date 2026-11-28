@@ -1,13 +1,21 @@
 from __future__ import annotations
 
+from datetime import date
+
 import pytest
 
+from common.config.models import SimulationPeriod
 from common.generators.person import AgeGroup, PersonConfig
 from projects.hospital_system.config.models import (
     DepartmentSpec,
     FacilitySpec,
     HospitalSystemConfig,
 )
+
+
+@pytest.fixture
+def period() -> SimulationPeriod:
+    return SimulationPeriod(start=date(2024, 1, 1), end=date(2024, 6, 30))
 
 
 @pytest.fixture
@@ -34,4 +42,8 @@ def config() -> HospitalSystemConfig:
         shift_types=["Day", "Night"],
         num_patients=100,
         num_employees=50,
+        los_days={"Emergency": 0.5, "ICU": 3.0, "General Medicine": 2.0},
+        ed_arrival_rate_per_day=5.0,
+        elective_arrival_rate_per_day=3.0,
+        turnover_hours=1.0,
     )

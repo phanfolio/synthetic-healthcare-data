@@ -1,19 +1,9 @@
 from __future__ import annotations
 
-from datetime import date
-
-import pytest
-
-from common.config.models import SimulationPeriod
 from common.simulation.rng import RNGManager
 from projects.hospital_system.generators.org import OrgGenerator
 from projects.hospital_system.generators.patient import PatientGenerator
 from projects.hospital_system.generators.workforce import WorkforceGenerator
-
-
-@pytest.fixture
-def period() -> SimulationPeriod:
-    return SimulationPeriod(start=date(2024, 1, 1), end=date(2024, 6, 30))
 
 
 def test_patients_count_and_domains(config, period):

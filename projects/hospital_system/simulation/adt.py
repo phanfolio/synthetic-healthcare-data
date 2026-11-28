@@ -1,0 +1,158 @@
+from __future__ import annotations
+
+from collections import defaultdict
+from datetime import datetime, time, timedelta
+
+import numpy as np
+import simpy
+
+from common.config.models import SimulationPeriod
+from common.generators.base import Generator
+
+from ..config.models import HospitalSystemConfig
+
+
+class AdtSimulation(Generator):
+    """Discrete-event simulation of patient flow through hospital beds.
+
+    Patients arrive (emergency + elective), request a bed in a target
+    department, queue when it is full, occupy a specific bed, stay for a
+    length-of-stay drawn from a department/acuity-dependent distribution, are
+    discharged, and release the bed after a turnover delay.
+
+    Uses SimPy; randomness is supplied by a seeded NumPy stream so the run is
+    reproducible given the same seed.
+    """
+
+    def __init__(
+        self,
+        rng: np.random.Generator,
+        config: HospitalSystemConfig,
+        period: SimulationPeriod,
+    ) -> None:
+        super().__init__(rng)
+        self.config = config
+        self.period = period
+
+    def run(self, departments: list[dict], beds: list[dict], patients: list[dict]) -> dict:
+        dept_type = {d["department_id"]: d["department_type"] for d in departments}
+        beds_by_dept: dict[str, list[str]] = defaultdict(list)
+        for b in beds:
+            beds_by_dept[b["department_id"]].append(b["bed_id"])
+
+        self.env = simpy.Environment()
+        self.bed_stores = {}
+        for dept_id, bed_ids in beds_by_dept.items():
+            store = simpy.Store(self.env)
+            store.items = list(bed_ids)
+            self.bed_stores[dept_id] = store
+
+        self.events: list[dict] = []
+        self.bed_assignments: list[dict] = []
+
+        for arrival in self._arrivals(departments, patients):
+            self.env.process(self._patient(arrival, dept_type))
+
+        self.env.run()
+
+        self.events.sort(key=lambda e: e["occurred_at"])
+        self.bed_assignments.sort(key=lambda b: b["admitted_at"])
+        return {"adt_events": self.events, "bed_assignments": self.bed_assignments}
+
+    def _arrivals(self, departments: list[dict], patients: list[dict]) -> list[tuple]:
+        dept_type = {d["department_id"]: d["department_type"] for d in departments}
+        dept_ids = [d["department_id"] for d in departments]
+        weights = np.array(
+            [self.config.departments[dept_type[i]].mean_beds for i in dept_ids], dtype=float
+        )
+        weights = weights / weights.sum()
+        patient_ids = [p["patient_id"] for p in patients]
+        total_hours = self.period.days * 24
+
+        arrivals: list[tuple] = []
+        patient_index = 0
+
+        rate = self.config.ed_arrival_rate_per_day
+        t = 0.0
+        while t < total_hours:
+            t += float(self.rng.exponential(24.0 / rate))
+            if t >= total_hours or patient_index >= len(patient_ids):
+                break
+            dept_id = dept_ids[int(self.rng.choice(len(dept_ids), p=weights))]
+            arrivals.append((patient_ids[patient_index], t, "emergency", dept_id, self._acuity()))
+            patient_index += 1
+
+        elective_rate = self.config.elective_arrival_rate_per_day
+        for day_offset in range(self.period.days):
+            day = self.period.start + timedelta(days=day_offset)
+            if day.weekday() >= 5:
+                continue
+            for _ in range(int(self.rng.poisson(elective_rate))):
+                if patient_index >= len(patient_ids):
+                    break
+                hour = day_offset * 24 + float(self.rng.uniform(8, 16))
+                dept_id = dept_ids[int(self.rng.choice(len(dept_ids), p=weights))]
+                arrivals.append(
+                    (patient_ids[patient_index], hour, "elective", dept_id, self._acuity())
+                )
+                patient_index += 1
+
+        arrivals.sort(key=lambda a: a[1])
+        return arrivals
+
+    def _patient(self, arrival: tuple, dept_type: dict[str, str]):
+        patient_id, arrival_hour, arrival_type, dept_id, acuity = arrival
+        arrived_at = self._dt(arrival_hour)
+        self._event("arrival", patient_id, dept_id, None, arrived_at, arrival_type)
+
+        store = self.bed_stores[dept_id]
+        bed_id = yield store.get()
+        admitted_at = self._dt(self.env.now)
+        self._event("admitted", patient_id, dept_id, bed_id, admitted_at, arrival_type)
+
+        los_hours = self._los_hours(dept_type[dept_id], acuity)
+        yield self.env.timeout(los_hours)
+
+        discharged_at = self._dt(self.env.now)
+        self._event("discharged", patient_id, dept_id, bed_id, discharged_at, arrival_type)
+        self.bed_assignments.append(
+            {
+                "assignment_id": f"BA_{len(self.bed_assignments):06d}",
+                "patient_id": patient_id,
+                "bed_id": bed_id,
+                "department_id": dept_id,
+                "admitted_at": admitted_at,
+                "discharged_at": discharged_at,
+            }
+        )
+
+        yield self.env.timeout(self.config.turnover_hours)
+        yield store.put(bed_id)
+
+    def _event(self, event_type, patient_id, dept_id, bed_id, occurred_at, arrival_type=None):
+        lag = timedelta(minutes=int(self.rng.integers(1, 30)))
+        self.events.append(
+            {
+                "event_id": f"ADT_{len(self.events):06d}",
+                "event_type": event_type,
+                "patient_id": patient_id,
+                "department_id": dept_id,
+                "bed_id": bed_id,
+                "arrival_type": arrival_type,
+                "occurred_at": occurred_at,
+                "recorded_at": occurred_at + lag,
+            }
+        )
+
+    def _acuity(self) -> str:
+        return str(self.rng.choice(["low", "moderate", "high"], p=[0.5, 0.35, 0.15]))
+
+    def _los_hours(self, dept_type: str, acuity: str) -> float:
+        mean_days = self.config.los_days.get(dept_type, 4.0)
+        factor = {"low": 0.7, "moderate": 1.0, "high": 1.6}[acuity]
+        mean_hours = mean_days * 24 * factor
+        return float(self.rng.gamma(shape=1.5, scale=mean_hours / 1.5))
+
+    def _dt(self, hour: float) -> datetime:
+        start = datetime.combine(self.period.start, time.min, tzinfo=self.period.tz)
+        return start + timedelta(hours=hour)
