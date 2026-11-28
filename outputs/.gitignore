@@ -1,0 +1,7 @@
+# Generated data goes here — ignore everything except the directory skeleton.
+# Keeps .gitkeep markers (and this file) tracked so the tree stays visible on clone,
+# while excluding any generated artifact (.parquet, .csv, .ndjson, .json, .pkl, etc.).
+*
+!*/
+!.gitignore
+!.gitkeep

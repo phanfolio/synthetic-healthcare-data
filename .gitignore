@@ -7,22 +7,24 @@ venv/
 .mypy_cache/
 .ruff_cache/
 *.egg-info/
+dist/
+build/
+.coverage
+htmlcov/
+
+# Environment / secrets — never commit anything here
+.env
+.env.*
+!.env.example
 
 # OS
 .DS_Store
 
-# Generated data artifacts (keep directory structure via .gitkeep)
-outputs/**/*.parquet
-outputs/**/*.csv
-outputs/**/*.ndjson
-outputs/**/*.json
-outputs/**/*.yaml
-
-# Reference data downloads (large / restricted / licensed)
-reference_data/sources/*
-!reference_data/sources/.gitkeep
-reference_data/downloads/
-
 # Synthea runtime
 synthea/
 *.jar
+
+# Reference data downloads (large / restricted / licensed); keep .gitkeep only
+reference_data/sources/*
+!reference_data/sources/.gitkeep
+reference_data/downloads/
