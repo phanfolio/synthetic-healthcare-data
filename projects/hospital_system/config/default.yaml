@@ -85,3 +85,7 @@ diagnoses:
   - Hip Fracture
   - Acute Kidney Injury
   - Atrial Fibrillation
+
+seasonality:
+  monthly_factors: [1.2, 1.2, 1.0, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 1.0, 1.1, 1.3]
+  weekend_factor: 1.1

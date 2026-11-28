@@ -8,6 +8,7 @@ import simpy
 
 from common.config.models import SimulationPeriod
 from common.generators.base import Generator
+from common.simulation.seasonality import SeasonalityProfile
 
 from ..config.models import HospitalSystemConfig
 
@@ -67,35 +68,37 @@ class AdtSimulation(Generator):
         )
         weights = weights / weights.sum()
         patient_ids = [p["patient_id"] for p in patients]
-        total_hours = self.period.days * 24
+        profile = SeasonalityProfile(self.config.seasonality) if self.config.seasonality else None
 
         arrivals: list[tuple] = []
         patient_index = 0
 
-        rate = self.config.ed_arrival_rate_per_day
-        t = 0.0
-        while t < total_hours:
-            t += float(self.rng.exponential(24.0 / rate))
-            if t >= total_hours or patient_index >= len(patient_ids):
-                break
-            dept_id = dept_ids[int(self.rng.choice(len(dept_ids), p=weights))]
-            arrivals.append((patient_ids[patient_index], t, "emergency", dept_id, self._acuity()))
-            patient_index += 1
-
-        elective_rate = self.config.elective_arrival_rate_per_day
         for day_offset in range(self.period.days):
             day = self.period.start + timedelta(days=day_offset)
-            if day.weekday() >= 5:
-                continue
-            for _ in range(int(self.rng.poisson(elective_rate))):
+            factor = profile.factor(day) if profile else 1.0
+
+            n_ed = int(self.rng.poisson(self.config.ed_arrival_rate_per_day * factor))
+            for _ in range(n_ed):
                 if patient_index >= len(patient_ids):
                     break
-                hour = day_offset * 24 + float(self.rng.uniform(8, 16))
+                hour = day_offset * 24 + float(self.rng.uniform(0, 24))
                 dept_id = dept_ids[int(self.rng.choice(len(dept_ids), p=weights))]
                 arrivals.append(
-                    (patient_ids[patient_index], hour, "elective", dept_id, self._acuity())
+                    (patient_ids[patient_index], hour, "emergency", dept_id, self._acuity())
                 )
                 patient_index += 1
+
+            if day.weekday() < 5:
+                n_elec = int(self.rng.poisson(self.config.elective_arrival_rate_per_day * factor))
+                for _ in range(n_elec):
+                    if patient_index >= len(patient_ids):
+                        break
+                    hour = day_offset * 24 + float(self.rng.uniform(8, 16))
+                    dept_id = dept_ids[int(self.rng.choice(len(dept_ids), p=weights))]
+                    arrivals.append(
+                        (patient_ids[patient_index], hour, "elective", dept_id, self._acuity())
+                    )
+                    patient_index += 1
 
         arrivals.sort(key=lambda a: a[1])
         return arrivals

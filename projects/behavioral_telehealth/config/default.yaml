@@ -70,3 +70,7 @@ denial_reasons:
   - Duplicate claim
 claim_denial_rate: 0.10
 resubmission_rate: 0.5
+
+seasonality:
+  monthly_factors: [1.1, 1.0, 1.0, 0.9, 0.9, 0.9, 0.9, 1.0, 1.2, 1.1, 1.0, 1.2]
+  weekend_factor: 0.8

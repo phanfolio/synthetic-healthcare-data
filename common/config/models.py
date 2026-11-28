@@ -69,6 +69,20 @@ class DefectConfig(BaseModel):
     rates: dict[str, float] = Field(default_factory=dict)
 
 
+class SeasonalityConfig(BaseModel):
+    """Monthly and weekly demand multipliers for a 12-month seasonal profile."""
+
+    monthly_factors: list[float]
+    weekend_factor: float = 1.0
+
+    @field_validator("monthly_factors")
+    @classmethod
+    def _length_12(cls, v: list[float]) -> list[float]:
+        if len(v) != 12:
+            raise ValueError("monthly_factors must have exactly 12 entries")
+        return v
+
+
 class RunConfig(BaseModel):
     """Top-level generation run configuration, loaded from YAML."""
 

@@ -7,6 +7,7 @@ import numpy as np
 from common.config.models import SimulationPeriod
 from common.generators.base import Generator
 from common.generators.person import PersonGenerator
+from common.simulation.seasonality import SeasonalityProfile
 
 from ..config.models import BehavioralTelehealthConfig
 
@@ -62,12 +63,11 @@ class PatientGenerator(Generator):
         return records
 
     def intakes(self) -> list[dict]:
+        profile = SeasonalityProfile(self.config.seasonality) if self.config.seasonality else None
         records = []
         for i in range(self.config.num_patients):
             patient_id = f"PAT_{i:06d}"
-            referral_date = self.period.start + timedelta(
-                days=int(self.rng.integers(0, self.period.days))
-            )
+            referral_date = self._referral_date(profile)
             completed = self.rng.random() > 0.25
             records.append(
                 {
@@ -84,3 +84,9 @@ class PatientGenerator(Generator):
                 }
             )
         return records
+
+    def _referral_date(self, profile: SeasonalityProfile | None):
+        while True:
+            d = self.period.start + timedelta(days=int(self.rng.integers(0, self.period.days)))
+            if profile is None or self.rng.random() <= profile.factor(d) / profile.max_factor:
+                return d
