@@ -58,7 +58,9 @@ def generate(
     shifts = workforce.shifts(employees)
 
     adt = AdtSimulation(rng.stream("adt"), config, period)
-    adt_result = adt.run(departments, beds, patients, config.scenarios)
+    adt_result = adt.run(
+        departments, beds, patients, config.scenarios, scenario_rng=rng.stream("scenario")
+    )
 
     bed_assignments = adt_result["bed_assignments"]
     encounters = clinical.encounters(bed_assignments)
@@ -77,6 +79,46 @@ def generate(
         "bed_closure": adt_result["bed_closures"],
         "encounter": encounters,
     }
+
+
+def generate_incremental(
+    config: HospitalSystemConfig,
+    period: SimulationPeriod,
+    seed: int = 42,
+    batch_days: int = 30,
+) -> dict:
+    """Generate the ADT in time-ordered batches, resuming RNG state each batch.
+
+    Static entities are generated once; temporal ADT arrivals are produced in
+    windows of ``batch_days``, each resuming the arrival stream (and the patient
+    index) where the previous batch left off. The resulting ADT events and bed
+    assignments are identical to a one-shot historical run with the same seed.
+    """
+    rng = RNGManager(seed)
+
+    org = OrgGenerator(rng.stream("org"), config)
+    departments = org.departments()
+    beds = org.beds(departments)
+    patients = PatientGenerator(rng.stream("patient"), config, period, seed=seed).patients()
+
+    adt = AdtSimulation(rng.stream("adt"), config, period)
+    all_arrivals: list[tuple] = []
+    patient_index = 0
+    offset = 0
+    while offset < period.days:
+        end = min(offset + batch_days, period.days)
+        arrivals, patient_index = adt.arrivals(departments, patients, offset, end, patient_index)
+        all_arrivals.extend(arrivals)
+        offset = end
+
+    return adt.run(
+        departments,
+        beds,
+        patients,
+        config.scenarios,
+        arrivals=all_arrivals,
+        scenario_rng=rng.stream("scenario"),
+    )
 
 
 def run_pipeline(

@@ -41,6 +41,8 @@ class AdtSimulation(Generator):
         beds: list[dict],
         patients: list[dict],
         scenarios: list | None = None,
+        arrivals: list | None = None,
+        scenario_rng=None,
     ) -> dict:
         dept_type = {d["department_id"]: d["department_type"] for d in departments}
         beds_by_dept: dict[str, list[str]] = defaultdict(list)
@@ -51,7 +53,7 @@ class AdtSimulation(Generator):
         self.bed_assignments: list[dict] = []
         self.bed_closures: list[dict] = []
 
-        closed = self._staffing_reductions(beds_by_dept, scenarios or [])
+        closed = self._staffing_reductions(beds_by_dept, scenarios or [], scenario_rng or self.rng)
 
         self.env = simpy.Environment()
         self.bed_stores = {}
@@ -61,7 +63,10 @@ class AdtSimulation(Generator):
             store.items = [b for b in bed_ids if b not in closed_ids]
             self.bed_stores[dept_id] = store
 
-        for arrival in self._arrivals(departments, patients):
+        if arrivals is None:
+            arrivals, _ = self.arrivals(departments, patients)
+
+        for arrival in arrivals:
             self.env.process(self._patient(arrival, dept_type))
 
         self.env.run()
@@ -74,7 +79,7 @@ class AdtSimulation(Generator):
             "bed_closures": self.bed_closures,
         }
 
-    def _staffing_reductions(self, beds_by_dept, scenarios) -> dict:
+    def _staffing_reductions(self, beds_by_dept, scenarios, rng) -> dict:
         closed: dict[str, set[str]] = defaultdict(set)
         for sc in scenarios:
             if sc.kind != "staffing_reduction":
@@ -83,7 +88,7 @@ class AdtSimulation(Generator):
                 n_close = round(len(bed_ids) * sc.magnitude)
                 if n_close <= 0:
                     continue
-                for bed_id in self.rng.choice(bed_ids, size=n_close, replace=False):
+                for bed_id in rng.choice(bed_ids, size=n_close, replace=False):
                     closed[dept_id].add(bed_id)
                     self.bed_closures.append(
                         {
@@ -96,7 +101,14 @@ class AdtSimulation(Generator):
                     )
         return closed
 
-    def _arrivals(self, departments: list[dict], patients: list[dict]) -> list[tuple]:
+    def arrivals(
+        self,
+        departments: list[dict],
+        patients: list[dict],
+        start_day: int = 0,
+        end_day: int | None = None,
+        patient_index: int = 0,
+    ) -> tuple[list[tuple], int]:
         dept_type = {d["department_id"]: d["department_type"] for d in departments}
         dept_ids = [d["department_id"] for d in departments]
         weights = np.array(
@@ -106,10 +118,11 @@ class AdtSimulation(Generator):
         patient_ids = [p["patient_id"] for p in patients]
         profile = SeasonalityProfile(self.config.seasonality) if self.config.seasonality else None
 
-        arrivals: list[tuple] = []
-        patient_index = 0
+        if end_day is None:
+            end_day = self.period.days
 
-        for day_offset in range(self.period.days):
+        arrivals: list[tuple] = []
+        for day_offset in range(start_day, end_day):
             day = self.period.start + timedelta(days=day_offset)
             factor = profile.factor(day) if profile else 1.0
 
@@ -137,7 +150,7 @@ class AdtSimulation(Generator):
                     patient_index += 1
 
         arrivals.sort(key=lambda a: a[1])
-        return arrivals
+        return arrivals, patient_index
 
     def _patient(self, arrival: tuple, dept_type: dict[str, str]):
         patient_id, arrival_hour, arrival_type, dept_id, acuity = arrival

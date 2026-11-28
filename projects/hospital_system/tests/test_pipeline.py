@@ -73,3 +73,13 @@ def test_pipeline_deterministic(config, period):
     b = generate(config, period, seed=7)
     for key in a:
         assert a[key] == b[key], key
+
+
+def test_incremental_matches_oneshot(config, period):
+    from projects.hospital_system.pipeline import generate_incremental
+
+    one = generate(config, period, seed=3)
+    inc = generate_incremental(config, period, seed=3, batch_days=30)
+    assert inc["adt_events"] == one["adt_event"]
+    assert inc["bed_assignments"] == one["bed_assignment"]
+    assert inc["bed_closures"] == one["bed_closure"]
