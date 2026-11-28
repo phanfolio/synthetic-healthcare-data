@@ -48,3 +48,16 @@ def test_pipeline_with_defects(config, period, tmp_path):
     assert (
         tmp_path / "behavioral_telehealth" / "defects" / "manifest" / "defect_manifest.parquet"
     ).exists()
+
+
+def test_larger_scale_smoke(config, period):
+    from datetime import date
+
+    from common.config.models import SimulationPeriod
+    from projects.behavioral_telehealth.pipeline import generate, validate
+
+    bigger = config.model_copy(update={"num_providers": 40, "num_patients": 800})
+    short = SimulationPeriod(start=date(2024, 1, 1), end=date(2024, 3, 31))
+    datasets = generate(bigger, short, seed=1)
+    assert len(datasets["patient"]) == 800
+    assert validate(datasets).ok

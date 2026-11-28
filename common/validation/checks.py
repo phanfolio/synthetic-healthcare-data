@@ -191,3 +191,31 @@ def check_dataset_spec(df: pl.DataFrame, spec: DatasetSpec) -> list[Finding]:
     findings += check_required_fields(df, spec.required_fields(), entity)
     findings += check_primary_key_unique(df, spec.primary_keys(), entity)
     return findings
+
+
+def check_mean_within_tolerance(
+    df: pl.DataFrame,
+    column: str,
+    expected: float,
+    tolerance: float,
+    entity: str,
+) -> list[Finding]:
+    """Statistical check: flag a column whose mean deviates from a benchmark."""
+    if column not in df.columns or df.height == 0:
+        return []
+    actual = df[column].drop_nulls().mean()
+    if actual is None:
+        return []
+    if abs(float(actual) - expected) > tolerance:
+        return [
+            Finding(
+                level="warning",
+                check="statistical_mean",
+                entity=entity,
+                message=(
+                    f"column {column!r} mean {float(actual):.3f} deviates from "
+                    f"expected {expected} by more than {tolerance}"
+                ),
+            )
+        ]
+    return []

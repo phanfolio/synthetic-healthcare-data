@@ -1,0 +1,5 @@
+# Placeholder calibration benchmarks — NOT empirically sourced.
+# Replace with values derived from ACS / HCUP / NPPES / SAMHSA via the source
+# registry (reference_data/manifests) before production-scale use.
+
+expected_mean_age: 41.0
