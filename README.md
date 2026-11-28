@@ -21,38 +21,38 @@ Data flows top to bottom: configure the rules, simulate the organization's activ
 source-system records, add the imperfections real systems have, verify, and deliver.
 
 ```text
+Configure
 ┌─────────────────────────────────────────────────────────────┐
-│ Configure                                                   │
 │ what to simulate and the business rules driving it          │
 └──────────────────────────────┬──────────────────────────────┘
                                │
                                ▼
+Simulate
 ┌─────────────────────────────────────────────────────────────┐
-│ Simulate                                                    │
 │ walk each organization through realistic events over time   │
 └──────────────────────────────┬──────────────────────────────┘
                                │
                                ▼
+Emit
 ┌─────────────────────────────────────────────────────────────┐
-│ Emit                                                        │
 │ write events out as separate source-system records          │
 └──────────────────────────────┬──────────────────────────────┘
                                │
                                ▼
+Degrade
 ┌─────────────────────────────────────────────────────────────┐
-│ Degrade                                                     │
 │ layer in the imperfections real systems have                │
 └──────────────────────────────┬──────────────────────────────┘
                                │
                                ▼
+Verify
 ┌─────────────────────────────────────────────────────────────┐
-│ Verify                                                      │
 │ check structure, timing, and business rules                 │
 └──────────────────────────────┬──────────────────────────────┘
                                │
                                ▼
+Deliver
 ┌─────────────────────────────────────────────────────────────┐
-│ Deliver                                                     │
 │ source files, clean ground truth, and reports               │
 └─────────────────────────────────────────────────────────────┘
 ```
