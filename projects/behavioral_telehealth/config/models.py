@@ -37,6 +37,9 @@ class BehavioralTelehealthConfig(BaseModel):
     num_providers: int = Field(gt=0)
     num_patients: int = Field(gt=0)
     appointment_duration_minutes: int = 30
+    no_show_rate: float = Field(ge=0.0, le=1.0, default=0.15)
+    cancellation_rate: float = Field(ge=0.0, le=1.0, default=0.15)
+    scheduling_lead_days: int = Field(ge=0, default=1)
 
     @classmethod
     def from_yaml(cls, path: Path) -> BehavioralTelehealthConfig:

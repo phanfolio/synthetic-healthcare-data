@@ -47,3 +47,6 @@ demographics:
 num_providers: 100
 num_patients: 10000
 appointment_duration_minutes: 30
+no_show_rate: 0.15
+cancellation_rate: 0.15
+scheduling_lead_days: 1
