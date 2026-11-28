@@ -29,6 +29,7 @@ def test_checkpoint_roundtrip(tmp_path):
 
     restored = RNGManager(42)
     restored.restore(data["rng"])
-    assert restored.stream("s").standard_normal(2).tolist() == rng.stream("s").standard_normal(
-        2
-    ).tolist()
+    assert (
+        restored.stream("s").standard_normal(2).tolist()
+        == rng.stream("s").standard_normal(2).tolist()
+    )
