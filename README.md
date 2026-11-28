@@ -15,6 +15,38 @@ The two projects in this repo are **archetypes**, not real companies:
 | `behavioral_telehealth` | A multi-state, telehealth-oriented outpatient psychiatry organization |
 | `hospital_system` | A multi-facility hospital system spanning inpatient, emergency, specialty, and ambulatory care |
 
+## Architecture
+
+Generation flows top to bottom: a validated configuration drives a stateful simulation core, whose
+business events are adapted into per-source-system extracts, then deliberately degraded and
+validated before writing. Ground truth is kept separate from the imperfect source files.
+
+```text
+Config (YAML + Pydantic)  ·  Assumption Registry (provenance-tagged)
+                              │
+                              ▼
+Canonical Simulation Core
+  RNG streams · State store · Event log · State machines
+                              │
+                              ▼
+Source-System Adapters  (one per system)
+  EHR · Scheduling · ADT · Bed · Workforce
+  Credentialing · Eligibility · Claims · Finance
+  → Parquet · CSV · NDJSON · FHIR
+                              │
+                              ▼
+Defect Injection  (configurable rates + manifest)
+  duplicates · missing values · late / out-of-order events
+                              │
+                              ▼
+Validation  (structural · temporal · business · statistical)
+                              │
+                              ▼
+Outputs
+  source · reference · ground_truth · defects
+  checkpoints · validation · manifests
+```
+
 ## Why
 
 Downstream analytics (warehouses, dbt pipelines, BI dashboards, predictive and prescriptive models,
