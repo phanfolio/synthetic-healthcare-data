@@ -42,6 +42,9 @@ class HospitalSystemConfig(BaseModel):
     ed_arrival_rate_per_day: float = Field(gt=0)
     elective_arrival_rate_per_day: float = Field(ge=0)
     turnover_hours: float = Field(ge=0)
+    discharge_delay_mean_hours: float = Field(ge=0)
+    wage_rates: dict[str, float]
+    diagnoses: list[str]
 
     @classmethod
     def from_yaml(cls, path: Path) -> HospitalSystemConfig:

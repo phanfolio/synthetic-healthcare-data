@@ -112,6 +112,13 @@ class AdtSimulation(Generator):
 
         los_hours = self._los_hours(dept_type[dept_id], acuity)
         yield self.env.timeout(los_hours)
+        medically_ready_at = self._dt(self.env.now)
+        self._event(
+            "medically_ready", patient_id, dept_id, bed_id, medically_ready_at, arrival_type
+        )
+
+        delay_hours = float(self.rng.exponential(self.config.discharge_delay_mean_hours))
+        yield self.env.timeout(delay_hours)
 
         discharged_at = self._dt(self.env.now)
         self._event("discharged", patient_id, dept_id, bed_id, discharged_at, arrival_type)

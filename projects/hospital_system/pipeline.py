@@ -1,0 +1,160 @@
+from __future__ import annotations
+
+import hashlib
+from pathlib import Path
+
+import polars as pl
+
+from common.config.models import SimulationPeriod
+from common.exporters.exporter import Exporter
+from common.exporters.manifest import DatasetEntry, GenerationManifest, file_checksum
+from common.simulation.rng import RNGManager
+from common.validation.checks import (
+    check_non_overlapping_intervals,
+    check_referential_integrity,
+)
+from common.validation.report import ValidationReport
+
+from .config.models import HospitalSystemConfig
+from .generators.clinical import ClinicalGenerator
+from .generators.finance import FinanceGenerator
+from .generators.org import OrgGenerator
+from .generators.patient import PatientGenerator
+from .generators.workforce import WorkforceGenerator
+from .simulation.adt import AdtSimulation
+
+SOURCE_SYSTEMS = {
+    "facility": "org_system",
+    "department": "org_system",
+    "bed": "bed_management",
+    "employee": "workforce_system",
+    "shift": "workforce_system",
+    "staffing_cost": "finance_system",
+    "patient": "ehr_system",
+    "adt_event": "adt_system",
+    "bed_assignment": "bed_management",
+    "encounter": "ehr_system",
+}
+
+
+def generate(
+    config: HospitalSystemConfig, period: SimulationPeriod, seed: int = 42
+) -> dict[str, list[dict]]:
+    rng = RNGManager(seed)
+
+    org = OrgGenerator(rng.stream("org"), config)
+    patient_gen = PatientGenerator(rng.stream("patient"), config, period, seed=seed)
+    workforce = WorkforceGenerator(rng.stream("workforce"), config, period, seed=seed)
+    clinical = ClinicalGenerator(rng.stream("clinical"), config)
+    finance = FinanceGenerator(rng.stream("finance"), config)
+
+    facilities = org.facilities()
+    departments = org.departments()
+    beds = org.beds(departments)
+    patients = patient_gen.patients()
+    employees = workforce.employees(departments)
+    shifts = workforce.shifts(employees)
+
+    adt = AdtSimulation(rng.stream("adt"), config, period)
+    adt_result = adt.run(departments, beds, patients)
+
+    bed_assignments = adt_result["bed_assignments"]
+    encounters = clinical.encounters(bed_assignments)
+    staffing_costs = finance.staffing_costs(shifts, employees)
+
+    return {
+        "facility": facilities,
+        "department": departments,
+        "bed": beds,
+        "employee": employees,
+        "shift": shifts,
+        "staffing_cost": staffing_costs,
+        "patient": patients,
+        "adt_event": adt_result["adt_events"],
+        "bed_assignment": bed_assignments,
+        "encounter": encounters,
+    }
+
+
+def run_pipeline(
+    config: HospitalSystemConfig,
+    period: SimulationPeriod,
+    seed: int = 42,
+    output_root: Path = Path("outputs"),
+) -> dict:
+    datasets = generate(config, period, seed)
+    report = validate(datasets)
+
+    run_id = f"run-{seed}"
+    manifest = GenerationManifest(
+        project="hospital_system",
+        run_id=run_id,
+        seed=seed,
+        config_hash=hashlib.sha256(config.model_dump_json().encode()).hexdigest(),
+        period_start=period.start,
+        period_end=period.end,
+        validation=report.to_dict(),
+    )
+
+    exporter = Exporter(root=output_root, project="hospital_system")
+    for entity, records in datasets.items():
+        df = _to_df(records)
+        system = SOURCE_SYSTEMS[entity]
+        paths = exporter.write("source", system, entity, df, formats=("parquet", "csv"))
+        for path in paths:
+            manifest.add_dataset(
+                DatasetEntry(
+                    name=entity,
+                    source_system=system,
+                    category="source",
+                    format=path.suffix.lstrip("."),
+                    record_count=len(records),
+                    checksum=file_checksum(path),
+                )
+            )
+
+    manifest.write(output_root / "hospital_system" / "manifests" / "manifest.json")
+    return {"manifest": manifest, "validation": report}
+
+
+def _to_df(records: list[dict]) -> pl.DataFrame:
+    return pl.DataFrame() if not records else pl.DataFrame(records)
+
+
+def validate(datasets: dict[str, list[dict]]) -> ValidationReport:
+    report = ValidationReport()
+    frames = {name: _to_df(records) for name, records in datasets.items()}
+
+    ri_checks = [
+        ("department", "facility_id", "facility", "facility_id"),
+        ("bed", "department_id", "department", "department_id"),
+        ("employee", "department_id", "department", "department_id"),
+        ("shift", "employee_id", "employee", "employee_id"),
+        ("shift", "department_id", "department", "department_id"),
+        ("staffing_cost", "shift_id", "shift", "shift_id"),
+        ("staffing_cost", "employee_id", "employee", "employee_id"),
+        ("staffing_cost", "department_id", "department", "department_id"),
+        ("adt_event", "patient_id", "patient", "patient_id"),
+        ("adt_event", "department_id", "department", "department_id"),
+        ("bed_assignment", "patient_id", "patient", "patient_id"),
+        ("bed_assignment", "bed_id", "bed", "bed_id"),
+        ("bed_assignment", "department_id", "department", "department_id"),
+        ("encounter", "patient_id", "patient", "patient_id"),
+        ("encounter", "department_id", "department", "department_id"),
+    ]
+    for child, fk, parent, pk in ri_checks:
+        child_df = frames.get(child)
+        parent_df = frames.get(parent)
+        if child_df is None or parent_df is None or child_df.height == 0 or parent_df.height == 0:
+            continue
+        report.add_all(check_referential_integrity(child_df, fk, parent_df, pk, child))
+
+    assignments = frames.get("bed_assignment")
+    if assignments is not None and assignments.height:
+        report.add_all(
+            check_non_overlapping_intervals(
+                assignments, "bed_id", "admitted_at", "discharged_at", "bed_assignment"
+            )
+        )
+
+    return report

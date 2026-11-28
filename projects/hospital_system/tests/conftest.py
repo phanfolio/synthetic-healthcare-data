@@ -46,4 +46,7 @@ def config() -> HospitalSystemConfig:
         ed_arrival_rate_per_day=5.0,
         elective_arrival_rate_per_day=3.0,
         turnover_hours=1.0,
+        discharge_delay_mean_hours=4.0,
+        wage_rates={"Registered Nurse": 45.0, "Physician": 120.0},
+        diagnoses=["Sepsis", "Pneumonia", "Heart Failure"],
     )

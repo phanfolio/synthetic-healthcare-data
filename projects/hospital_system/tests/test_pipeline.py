@@ -1,0 +1,59 @@
+from __future__ import annotations
+
+from common.simulation.rng import RNGManager
+from projects.hospital_system.generators.finance import FinanceGenerator
+from projects.hospital_system.generators.org import OrgGenerator
+from projects.hospital_system.generators.workforce import WorkforceGenerator
+from projects.hospital_system.pipeline import generate
+
+
+def test_encounters_reference_patients_and_departments(config, period):
+    datasets = generate(config, period, seed=1)
+    encounters = datasets["encounter"]
+    patient_ids = {p["patient_id"] for p in datasets["patient"]}
+    department_ids = {d["department_id"] for d in datasets["department"]}
+    assert encounters
+    for e in encounters:
+        assert e["patient_id"] in patient_ids
+        assert e["department_id"] in department_ids
+        assert e["diagnosis"] in config.diagnoses
+
+
+def test_staffing_costs_reference_shifts_and_positive(config, period):
+    datasets = generate(config, period, seed=1)
+    costs = datasets["staffing_cost"]
+    shift_ids = {s["shift_id"] for s in datasets["shift"]}
+    assert costs
+    for c in costs:
+        assert c["shift_id"] in shift_ids
+        assert c["hours"] > 0
+        assert c["cost"] > 0
+
+
+def test_pipeline_end_to_end(config, period, tmp_path):
+    from projects.hospital_system.pipeline import run_pipeline
+
+    out = run_pipeline(config, period, seed=42, output_root=tmp_path)
+    assert out["validation"].ok
+    manifest = out["manifest"]
+    assert manifest.datasets
+    assert (tmp_path / "hospital_system" / "manifests" / "manifest.json").exists()
+
+
+def test_finance_deterministic(config, period):
+    rng = RNGManager(1)
+    org = OrgGenerator(rng.stream("org"), config)
+    departments = org.departments()
+    wf = WorkforceGenerator(rng.stream("workforce"), config, period, seed=1)
+    employees = wf.employees(departments)
+    shifts = wf.shifts(employees)
+    fin1 = FinanceGenerator(RNGManager(1).stream("finance"), config)
+    fin2 = FinanceGenerator(RNGManager(1).stream("finance"), config)
+    assert fin1.staffing_costs(shifts, employees) == fin2.staffing_costs(shifts, employees)
+
+
+def test_pipeline_deterministic(config, period):
+    a = generate(config, period, seed=7)
+    b = generate(config, period, seed=7)
+    for key in a:
+        assert a[key] == b[key], key
