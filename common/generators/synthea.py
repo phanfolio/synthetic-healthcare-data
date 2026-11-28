@@ -22,8 +22,8 @@ class SyntheaConfig(BaseModel):
     state: str | None = None
     city: str | None = None
     modules_dir: Path | None = None
-    min_age: int = 0
-    max_age: int = 110
+    min_age: int | None = None
+    max_age: int | None = None
     reference_date: str | None = None  # YYYYMMDD
 
 
@@ -40,8 +40,10 @@ class SyntheaRunner:
     def build_command(self) -> list[str]:
         cfg = self.config
         cmd = ["java", "-jar", str(cfg.jar), "-s", str(cfg.seed), "-p", str(cfg.population)]
-        if cfg.min_age or cfg.max_age:
-            cmd += ["-a", f"{cfg.min_age}-{cfg.max_age}"]
+        if cfg.min_age is not None or cfg.max_age is not None:
+            lo = cfg.min_age if cfg.min_age is not None else 0
+            hi = cfg.max_age if cfg.max_age is not None else 110
+            cmd += ["-a", f"{lo}-{hi}"]
         if cfg.reference_date:
             cmd += ["-r", cfg.reference_date]
         if cfg.modules_dir:

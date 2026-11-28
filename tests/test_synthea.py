@@ -8,7 +8,7 @@ from common.generators.synthea import SyntheaConfig, SyntheaRunner
 def test_build_command_basic():
     cfg = SyntheaConfig(jar=Path("/synthea.jar"), output_dir=Path("/out"), seed=5, population=100)
     cmd = SyntheaRunner(cfg).build_command()
-    assert cmd[:6] == ["java", "-jar", "/synthea.jar", "-s", "5", "-p", "100"]
+    assert cmd[:7] == ["java", "-jar", "/synthea.jar", "-s", "5", "-p", "100"]
     assert "--exporter.baseDirectory=/out" in cmd
 
 
