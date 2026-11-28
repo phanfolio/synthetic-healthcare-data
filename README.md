@@ -17,45 +17,72 @@ The two projects in this repo are **archetypes**, not real companies:
 
 ## Architecture
 
-Data flows top to bottom: configure the rules, simulate the organization's activity, emit
-source-system records, add the imperfections real systems have, verify, and deliver.
+The engine simulates the organization first, then derives imperfect source-system data from that
+simulation. The clean simulation is always kept as **ground truth**, so every flaw in the delivered
+data is deliberate, logged, and checkable.
 
 ```text
-Configure
-┌─────────────────────────────────────────────────────────────┐
-│ what to simulate and the business rules driving it          │
-└──────────────────────────────┬──────────────────────────────┘
-                               │
-                               ▼
-Simulate
-┌─────────────────────────────────────────────────────────────┐
-│ walk each organization through realistic events over time   │
-└──────────────────────────────┬──────────────────────────────┘
-                               │
-                               ▼
-Emit
-┌─────────────────────────────────────────────────────────────┐
-│ write events out as separate source-system records          │
-└──────────────────────────────┬──────────────────────────────┘
-                               │
-                               ▼
-Degrade
-┌─────────────────────────────────────────────────────────────┐
-│ layer in the imperfections real systems have                │
-└──────────────────────────────┬──────────────────────────────┘
-                               │
-                               ▼
-Verify
-┌─────────────────────────────────────────────────────────────┐
-│ check structure, timing, and business rules                 │
-└──────────────────────────────┬──────────────────────────────┘
-                               │
-                               ▼
-Deliver
-┌─────────────────────────────────────────────────────────────┐
-│ source files, clean ground truth, and reports               │
-└─────────────────────────────────────────────────────────────┘
+                                    Configure
+┌───────────────────────────────────────────────────────────────────────────────┐
+│ Define the organization to simulate and the business rules it follows         │
+│ - Organization profile: archetype, markets, population, and time period       │
+│ - YAML config: every assumption, version-controlled and tagged by provenance  │
+│ - Scenarios and defect rates: stress cases and how messy the output should be │
+└───────────────────────────────────────┬───────────────────────────────────────┘
+                                        │
+                                        ▼
+                                     Simulate
+┌───────────────────────────────────────────────────────────────────────────────┐
+│ Generate organization data and walk it through realistic events over time     │
+│ - Synthea: realistic patient histories                                        │
+│ - State machines: life-cycle events and transitions                           │
+│ - Seeded RNG streams: reproducible randomization                              │
+│ - Ground truth: the clean simulation state, kept untouched                    │
+└───────────────────────────────────────┬───────────────────────────────────────┘
+                                        │
+                                        ▼
+                                       Emit
+┌───────────────────────────────────────────────────────────────────────────────┐
+│ Translate the simulated events into records from separate source systems      │
+│ - Adapters: one per source system, each with its own schema                   │
+│ - Formats: Parquet, CSV, and NDJSON extracts                                  │
+│ - Timestamps: when an event happened vs. when it was recorded                 │
+└───────────────────────────────────────┬───────────────────────────────────────┘
+                                        │
+                                        ▼
+                                     Degrade
+┌───────────────────────────────────────────────────────────────────────────────┐
+│ Inject the flaws real source systems have, leaving the clean copy intact      │
+│ - Duplicates: repeated records and replayed batches                           │
+│ - Bad values: nulls, mixed categories, and inconsistent date formats          │
+│ - Timing defects: late, delayed, and out-of-order events                      │
+│ - Configurable rates: how often each defect occurs is set in YAML             │
+└───────────────────────────────────────┬───────────────────────────────────────┘
+                                        │
+                                        ▼
+                                      Verify
+┌───────────────────────────────────────────────────────────────────────────────┐
+│ Check the data holds together and tell real bugs from injected defects        │
+│ - Structural: schemas, data types, required fields, and unique keys           │
+│ - Temporal: event ordering, effective dates, and non-overlapping assignments  │
+│ - Referential integrity: every reference points to a record that exists       │
+│ - Statistical: realistic distributions, trends, and correlations              │
+└───────────────────────────────────────┬───────────────────────────────────────┘
+                                        │
+                                        ▼
+                                     Deliver
+┌───────────────────────────────────────────────────────────────────────────────┐
+│ Hand over the data, a clean reference copy, and a record of what was done     │
+│ - Source files: the imperfect records downstream pipelines ingest             │
+│ - Ground truth: the clean copy to check downstream results against            │
+│ - Defect manifest: a ledger of every injected flaw                            │
+│ - Validation reports: results for both the clean and the degraded data        │
+│ - Generation manifest: seed, config hash, record counts, and checksums        │
+└───────────────────────────────────────────────────────────────────────────────┘
 ```
+
+Ground truth ships separately from the source files and exists only to validate downstream
+results. It never feeds an analytics pipeline's inputs.
 
 ## Why
 
