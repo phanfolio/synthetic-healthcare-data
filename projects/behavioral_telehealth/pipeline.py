@@ -75,6 +75,10 @@ def generate(
     time_off = schedule_gen.time_off()
     slots = schedule_gen.slots(schedules, time_off)
 
+    providers, licenses, network = _apply_provider_shortage(
+        providers, licenses, network, config.scenarios, rng.stream("scenario")
+    )
+
     scheduling = SchedulingSimulation(rng.stream("scheduling"), config, period)
     result = scheduling.run(intakes, patients, coverage, licenses, network, slots)
 
@@ -183,6 +187,22 @@ def _injectable_columns(records: list[dict]) -> list[str]:
     if not records:
         return []
     return [k for k in records[0] if not k.endswith("_id")]
+
+
+def _apply_provider_shortage(providers, licenses, network, scenarios, rng):
+    """Remove a fraction of providers (and their licenses/network) per scenario."""
+    active = {p["provider_id"] for p in providers}
+    for sc in scenarios:
+        if sc.kind != "provider_shortage":
+            continue
+        n_remove = round(len(providers) * sc.magnitude)
+        removed = set(rng.choice(sorted(active), size=min(n_remove, len(active)), replace=False))
+        active -= removed
+    return (
+        [p for p in providers if p["provider_id"] in active],
+        [l for l in licenses if l["provider_id"] in active],
+        [n for n in network if n["provider_id"] in active],
+    )
 
 
 def _to_df(records: list[dict]) -> pl.DataFrame:

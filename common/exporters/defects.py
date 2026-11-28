@@ -48,7 +48,12 @@ class DefectInjector:
                 column = str(self.rng.choice(columns))
                 rec[column] = None
                 manifest.append(
-                    {"entity": entity, "defect_type": "missing", "source_index": i, "column": column}
+                    {
+                        "entity": entity,
+                        "defect_type": "missing",
+                        "source_index": i,
+                        "column": column,
+                    }
                 )
         return records
 

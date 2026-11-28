@@ -34,6 +34,7 @@ SOURCE_SYSTEMS = {
     "patient": "ehr_system",
     "adt_event": "adt_system",
     "bed_assignment": "bed_management",
+    "bed_closure": "bed_management",
     "encounter": "ehr_system",
 }
 
@@ -57,7 +58,7 @@ def generate(
     shifts = workforce.shifts(employees)
 
     adt = AdtSimulation(rng.stream("adt"), config, period)
-    adt_result = adt.run(departments, beds, patients)
+    adt_result = adt.run(departments, beds, patients, config.scenarios)
 
     bed_assignments = adt_result["bed_assignments"]
     encounters = clinical.encounters(bed_assignments)
@@ -73,6 +74,7 @@ def generate(
         "patient": patients,
         "adt_event": adt_result["adt_events"],
         "bed_assignment": bed_assignments,
+        "bed_closure": adt_result["bed_closures"],
         "encounter": encounters,
     }
 
@@ -175,6 +177,8 @@ def validate(datasets: dict[str, list[dict]]) -> ValidationReport:
         ("bed_assignment", "patient_id", "patient", "patient_id"),
         ("bed_assignment", "bed_id", "bed", "bed_id"),
         ("bed_assignment", "department_id", "department", "department_id"),
+        ("bed_closure", "bed_id", "bed", "bed_id"),
+        ("bed_closure", "department_id", "department", "department_id"),
         ("encounter", "patient_id", "patient", "patient_id"),
         ("encounter", "department_id", "department", "department_id"),
     ]

@@ -35,21 +35,31 @@ class AdtSimulation(Generator):
         self.config = config
         self.period = period
 
-    def run(self, departments: list[dict], beds: list[dict], patients: list[dict]) -> dict:
+    def run(
+        self,
+        departments: list[dict],
+        beds: list[dict],
+        patients: list[dict],
+        scenarios: list | None = None,
+    ) -> dict:
         dept_type = {d["department_id"]: d["department_type"] for d in departments}
         beds_by_dept: dict[str, list[str]] = defaultdict(list)
         for b in beds:
             beds_by_dept[b["department_id"]].append(b["bed_id"])
 
+        self.events: list[dict] = []
+        self.bed_assignments: list[dict] = []
+        self.bed_closures: list[dict] = []
+
+        closed = self._staffing_reductions(beds_by_dept, scenarios or [])
+
         self.env = simpy.Environment()
         self.bed_stores = {}
         for dept_id, bed_ids in beds_by_dept.items():
+            closed_ids = closed.get(dept_id, set())
             store = simpy.Store(self.env)
-            store.items = list(bed_ids)
+            store.items = [b for b in bed_ids if b not in closed_ids]
             self.bed_stores[dept_id] = store
-
-        self.events: list[dict] = []
-        self.bed_assignments: list[dict] = []
 
         for arrival in self._arrivals(departments, patients):
             self.env.process(self._patient(arrival, dept_type))
@@ -58,7 +68,33 @@ class AdtSimulation(Generator):
 
         self.events.sort(key=lambda e: e["occurred_at"])
         self.bed_assignments.sort(key=lambda b: b["admitted_at"])
-        return {"adt_events": self.events, "bed_assignments": self.bed_assignments}
+        return {
+            "adt_events": self.events,
+            "bed_assignments": self.bed_assignments,
+            "bed_closures": self.bed_closures,
+        }
+
+    def _staffing_reductions(self, beds_by_dept, scenarios) -> dict:
+        closed: dict[str, set[str]] = defaultdict(set)
+        for sc in scenarios:
+            if sc.kind != "staffing_reduction":
+                continue
+            for dept_id, bed_ids in beds_by_dept.items():
+                n_close = round(len(bed_ids) * sc.magnitude)
+                if n_close <= 0:
+                    continue
+                for bed_id in self.rng.choice(bed_ids, size=n_close, replace=False):
+                    closed[dept_id].add(bed_id)
+                    self.bed_closures.append(
+                        {
+                            "bed_id": bed_id,
+                            "department_id": dept_id,
+                            "closure_reason": sc.name,
+                            "start": self.period.start,
+                            "end": self.period.end,
+                        }
+                    )
+        return closed
 
     def _arrivals(self, departments: list[dict], patients: list[dict]) -> list[tuple]:
         dept_type = {d["department_id"]: d["department_type"] for d in departments}

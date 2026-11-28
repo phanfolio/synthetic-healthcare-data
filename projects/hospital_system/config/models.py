@@ -5,7 +5,7 @@ from pathlib import Path
 import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
-from common.config.models import SeasonalityConfig
+from common.config.models import ScenarioConfig, SeasonalityConfig
 from common.generators.person import PersonConfig
 
 
@@ -47,6 +47,7 @@ class HospitalSystemConfig(BaseModel):
     wage_rates: dict[str, float]
     diagnoses: list[str]
     seasonality: SeasonalityConfig | None = None
+    scenarios: list[ScenarioConfig] = Field(default_factory=list)
 
     @classmethod
     def from_yaml(cls, path: Path) -> HospitalSystemConfig:

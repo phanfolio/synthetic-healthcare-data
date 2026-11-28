@@ -83,6 +83,14 @@ class SeasonalityConfig(BaseModel):
         return v
 
 
+class ScenarioConfig(BaseModel):
+    """A configurable stress scenario that modulates capacity or demand."""
+
+    name: str
+    kind: str  # e.g. "staffing_reduction", "provider_shortage"
+    magnitude: float = Field(ge=0.0, le=1.0)
+
+
 class RunConfig(BaseModel):
     """Top-level generation run configuration, loaded from YAML."""
 

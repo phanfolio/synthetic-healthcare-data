@@ -5,7 +5,7 @@ from pathlib import Path
 import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
-from common.config.models import SeasonalityConfig
+from common.config.models import ScenarioConfig, SeasonalityConfig
 from common.generators.person import PersonConfig
 
 
@@ -47,6 +47,7 @@ class BehavioralTelehealthConfig(BaseModel):
     claim_denial_rate: float = Field(ge=0.0, le=1.0, default=0.10)
     resubmission_rate: float = Field(ge=0.0, le=1.0, default=0.5)
     seasonality: SeasonalityConfig | None = None
+    scenarios: list[ScenarioConfig] = Field(default_factory=list)
 
     @classmethod
     def from_yaml(cls, path: Path) -> BehavioralTelehealthConfig:
