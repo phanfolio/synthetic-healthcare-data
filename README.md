@@ -17,34 +17,44 @@ The two projects in this repo are **archetypes**, not real companies:
 
 ## Architecture
 
-Generation flows top to bottom: a validated configuration drives a stateful simulation core, whose
-business events are adapted into per-source-system extracts, then deliberately degraded and
-validated before writing. Ground truth is kept separate from the imperfect source files.
+Data flows top to bottom: configure the rules, simulate the organization's activity, emit
+source-system records, add the imperfections real systems have, verify, and deliver.
 
 ```text
-Config (YAML + Pydantic)  ·  Assumption Registry (provenance-tagged)
-                              │
-                              ▼
-Canonical Simulation Core
-  RNG streams · State store · Event log · State machines
-                              │
-                              ▼
-Source-System Adapters  (one per system)
-  EHR · Scheduling · ADT · Bed · Workforce
-  Credentialing · Eligibility · Claims · Finance
-  → Parquet · CSV · NDJSON · FHIR
-                              │
-                              ▼
-Defect Injection  (configurable rates + manifest)
-  duplicates · missing values · late / out-of-order events
-                              │
-                              ▼
-Validation  (structural · temporal · business · statistical)
-                              │
-                              ▼
-Outputs
-  source · reference · ground_truth · defects
-  checkpoints · validation · manifests
+┌─────────────────────────────────────────────────────────────┐
+│ Configure                                                   │
+│ what to simulate and the business rules driving it          │
+└──────────────────────────────┬──────────────────────────────┘
+                               │
+                               ▼
+┌─────────────────────────────────────────────────────────────┐
+│ Simulate                                                    │
+│ walk each organization through realistic events over time   │
+└──────────────────────────────┬──────────────────────────────┘
+                               │
+                               ▼
+┌─────────────────────────────────────────────────────────────┐
+│ Emit                                                        │
+│ write events out as separate source-system records          │
+└──────────────────────────────┬──────────────────────────────┘
+                               │
+                               ▼
+┌─────────────────────────────────────────────────────────────┐
+│ Degrade                                                     │
+│ layer in the imperfections real systems have                │
+└──────────────────────────────┬──────────────────────────────┘
+                               │
+                               ▼
+┌─────────────────────────────────────────────────────────────┐
+│ Verify                                                      │
+│ check structure, timing, and business rules                 │
+└──────────────────────────────┬──────────────────────────────┘
+                               │
+                               ▼
+┌─────────────────────────────────────────────────────────────┐
+│ Deliver                                                     │
+│ source files, clean ground truth, and reports               │
+└─────────────────────────────────────────────────────────────┘
 ```
 
 ## Why
