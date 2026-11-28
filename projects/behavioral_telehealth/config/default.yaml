@@ -1,0 +1,25 @@
+# Behavioral telehealth — default MVP configuration.
+# Values here are placeholder assumptions to be calibrated against reference
+# data (NPPES, HRSA, ACS, SAMHSA) before production-scale use.
+
+states: [NY, CA, TX, FL, IL]
+specialties:
+  - Psychiatry
+  - Child & Adolescent Psychiatry
+  - Addiction Medicine
+
+payers:
+  - name: Aetna
+    plans: [PPO, HMO]
+  - name: Blue Cross Blue Shield
+    plans: [PPO, HMO]
+  - name: UnitedHealthcare
+    plans: [PPO]
+  - name: Cigna
+    plans: [PPO, HMO]
+  - name: Medicaid
+    plans: [Managed Care]
+
+num_providers: 100
+num_patients: 10000
+appointment_duration_minutes: 30
