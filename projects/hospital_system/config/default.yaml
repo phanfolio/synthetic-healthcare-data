@@ -1,0 +1,46 @@
+# Hospital system — default MVP configuration.
+# Values are placeholder assumptions to be calibrated against reference data
+# (CMS Provider Data, AHRQ HCUP, BLS) before production-scale use.
+
+facilities:
+  - name: Riverside General
+    departments: [Emergency, ICU, General Medicine, Cardiology, Neurology, Orthopedics, Surgery]
+  - name: Lakeside Community
+    departments: [Emergency, General Medicine, Orthopedics]
+  - name: St. Mary's Medical Center
+    departments: [Emergency, ICU, General Medicine, Cardiology, Neurology, Orthopedics, Surgery]
+
+departments:
+  Emergency:
+    mean_beds: 25
+    bed_types: [ED]
+  ICU:
+    mean_beds: 30
+    bed_types: [ICU]
+  General Medicine:
+    mean_beds: 60
+    bed_types: [General, Telemetry]
+  Cardiology:
+    mean_beds: 30
+    bed_types: [General, Telemetry]
+  Neurology:
+    mean_beds: 20
+    bed_types: [General]
+  Orthopedics:
+    mean_beds: 25
+    bed_types: [General]
+  Surgery:
+    mean_beds: 20
+    bed_types: [General]
+
+demographics:
+  locale: en_US
+  sex: {M: 0.49, F: 0.51}
+  race: {White: 0.60, Black: 0.12, Hispanic: 0.18, Asian: 0.06, Other: 0.04}
+  age_groups:
+    - {label: child, min: 0, max: 17, weight: 0.10}
+    - {label: adult, min: 18, max: 64, weight: 0.65}
+    - {label: senior, min: 65, max: 95, weight: 0.25}
+
+num_patients: 25000
+num_employees: 1500
