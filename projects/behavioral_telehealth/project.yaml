@@ -1,0 +1,28 @@
+slug: behavioral_telehealth
+display_name: Behavioral Telehealth (Talkiatry-inspired)
+archetype: outpatient_behavioral_health
+
+description: >
+  Multi-state, telehealth-oriented outpatient psychiatry organization that connects
+  patients with licensed psychiatric providers. Balances patient demand against
+  provider capacity, state licensing, insurance network participation, scheduling
+  preferences, continuity of care, and financial sustainability.
+
+downstream:
+  warehouse: snowflake
+  ingestion: dlt
+  landing: s3
+  transform: dbt
+  bi: tableau
+  orchestration: dagster  # optional
+  ci: github-actions
+
+# Initial MVP defaults (configurable; see config/ for authoritative parameters)
+scope:
+  states: 5
+  patients: 10000
+  providers: 100
+  payers_min: 5
+  payers_max: 10
+  plans: 15
+  simulation_months: 12

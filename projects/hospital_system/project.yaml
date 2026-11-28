@@ -1,0 +1,32 @@
+slug: hospital_system
+display_name: Multi-facility Hospital System (Mayo-inspired)
+archetype: acute_care_hospital
+
+description: >
+  Multi-facility hospital system comprising inpatient departments, emergency
+  departments, specialty services, and ambulatory care. Focuses on patient
+  throughput, capacity management, demand forecasting, and resource allocation.
+
+downstream:
+  warehouse: databricks
+  storage: delta_lake
+  catalog: unity_catalog
+  transform: dbt
+  semantic: dbt_semantic_layer
+  bi: power_bi
+  ml: scikit-learn
+  optimization: google_or_tools
+  api: fastapi
+  web: nextjs
+  conversational: llm_analytics
+  orchestration: databricks_workflows
+
+# Initial MVP defaults (configurable; see config/ for authoritative parameters)
+scope:
+  facilities: 3
+  departments_min: 15
+  departments_max: 20
+  patients: 25000
+  beds: 500
+  employees: 1500
+  simulation_months: 24
