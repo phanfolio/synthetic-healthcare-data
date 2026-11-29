@@ -1,15 +1,14 @@
 from __future__ import annotations
 
-import hashlib
-import json
-from datetime import UTC, datetime
 from pathlib import Path
 
 import polars as pl
 
+from common.config.identity import run_identity
 from common.config.models import DefectConfig, SimulationPeriod
 from common.exporters.defects import DefectInjector
 from common.exporters.exporter import Exporter
+from common.exporters.frames import defect_manifest_df, injectable_columns, to_df
 from common.exporters.manifest import DatasetEntry, GenerationManifest, file_checksum
 from common.schemas.catalog import BEHAVIORAL_SPECS
 from common.simulation.rng import RNGManager
@@ -151,7 +150,7 @@ def run_pipeline(
     frames = to_frames(datasets)
     report = validate(frames)
 
-    run_id, config_hash = _run_identity(config, period, seed, defects)
+    run_id, config_hash = run_identity(config, period, seed, defects)
     manifest = GenerationManifest(
         project="behavioral_telehealth",
         run_id=run_id,
@@ -194,11 +193,11 @@ def run_pipeline(
     for entity, records in datasets.items():
         system = SOURCE_SYSTEMS[entity]
         if injector is not None and defects.enabled:
-            source_records, rows = injector.inject(records, entity, _injectable_columns(records))
+            source_records, rows = injector.inject(records, entity, injectable_columns(records))
             defect_rows.extend(rows)
         else:
             source_records = records
-        df = _to_df(source_records, BEHAVIORAL_SPECS.get(entity))
+        df = to_df(source_records, BEHAVIORAL_SPECS.get(entity))
         source_frames[entity] = df
         paths = exporter.write("source", system, entity, df, formats=("parquet", "csv"))
         for path in paths:
@@ -218,7 +217,7 @@ def run_pipeline(
     source_report = validate(source_frames)
 
     # Always write the defect manifest (empty runs keep the schema on disk).
-    manifest_df = _defect_manifest_df(defect_rows)
+    manifest_df = defect_manifest_df(defect_rows)
     defect_paths = exporter.write(
         "defects",
         "manifest",
@@ -247,30 +246,6 @@ def run_pipeline(
     }
 
 
-def _run_identity(
-    config: BehavioralTelehealthConfig,
-    period: SimulationPeriod,
-    seed: int,
-    defects: DefectConfig | None,
-) -> tuple[str, str]:
-    """Canonical run identity: hash config + period + seed + defect rates."""
-    payload = {
-        "config": config.model_dump(mode="json"),
-        "period": period.model_dump(mode="json"),
-        "seed": seed,
-        "defects": defects.model_dump(mode="json") if defects is not None else None,
-    }
-    canonical = json.dumps(payload, sort_keys=True, default=str)
-    config_hash = hashlib.sha256(canonical.encode()).hexdigest()
-    return f"{seed}-{config_hash[:8]}", config_hash
-
-
-def _injectable_columns(records: list[dict]) -> list[str]:
-    if not records:
-        return []
-    return [k for k in records[0] if not k.endswith("_id")]
-
-
 def _apply_provider_shortage(
     providers, licenses, network, schedules, time_off, slots, scenarios, rng
 ):
@@ -288,7 +263,7 @@ def _apply_provider_shortage(
         active -= removed
     return (
         [p for p in providers if p["provider_id"] in active],
-        [l for l in licenses if l["provider_id"] in active],
+        [lic for lic in licenses if lic["provider_id"] in active],
         [n for n in network if n["provider_id"] in active],
         [s for s in schedules if s["provider_id"] in active],
         [t for t in time_off if t["provider_id"] in active],
@@ -296,110 +271,9 @@ def _apply_provider_shortage(
     )
 
 
-_DEFECT_MANIFEST_SCHEMA: dict[str, pl.DataType] = {
-    "entity": pl.Utf8,
-    "defect_type": pl.Utf8,
-    "source_index": pl.Int64,
-    "column": pl.Utf8,
-}
-
-
-def _defect_manifest_df(rows: list[dict]) -> pl.DataFrame:
-    if not rows:
-        return pl.DataFrame(schema=_DEFECT_MANIFEST_SCHEMA)
-    return pl.DataFrame(rows, schema_overrides=_DEFECT_MANIFEST_SCHEMA, infer_schema_length=None)
-
-
-def _detect_timezone(records: list[dict], spec) -> str | None:
-    if spec is None:
-        return None
-    dt_cols = [f.name for f in spec.fields if f.dtype == "Datetime"]
-    if not dt_cols:
-        return None
-    for rec in records:
-        for col in dt_cols:
-            value = rec.get(col)
-            if isinstance(value, datetime) and value.tzinfo is not None:
-                return str(value.tzinfo)
-    return None
-
-
-def _jsonize(value):
-    if value is None:
-        return None
-    if isinstance(value, pl.Series):
-        value = value.to_list()
-    return json.dumps(value, default=str)
-
-
-def _stringify_nested(df: pl.DataFrame) -> pl.DataFrame:
-    """Serialize list/struct columns so flat formats (CSV) can represent them."""
-    nested = [
-        col for col, dtype in df.schema.items() if isinstance(dtype, (pl.List, pl.Struct, pl.Array))
-    ]
-    for col in nested:
-        df = df.with_columns(pl.col(col).map_elements(_jsonize).cast(pl.Utf8).alias(col))
-    return df
-
-
-def _normalize_gap_datetimes(records: list[dict], spec) -> list[dict]:
-    """Resolve non-existent (DST-gap) local times by round-tripping through UTC.
-
-    Wall-clock arithmetic in a generator can produce a tz-aware datetime whose
-    local time does not exist (e.g. 02:14 during the spring-forward gap). Polars
-    rejects such values, so this normalizes them to the post-transition local
-    time (a no-op for already-valid datetimes).
-    """
-    if spec is None:
-        return records
-    dt_cols = [f.name for f in spec.fields if f.dtype == "Datetime"]
-    if not dt_cols:
-        return records
-    out: list[dict] = []
-    for rec in records:
-        new = None
-        for col in dt_cols:
-            value = rec.get(col)
-            if isinstance(value, datetime) and value.tzinfo is not None:
-                normalized = value.astimezone(UTC).astimezone(value.tzinfo)
-                if normalized != value:
-                    if new is None:
-                        new = dict(rec)
-                    new[col] = normalized
-        out.append(new if new is not None else rec)
-    return out
-
-
-def _to_df(records: list[dict], spec=None) -> pl.DataFrame:
-    """Build a typed frame from an explicit schema, tolerating unknown columns."""
-    schema = spec.polars_schema() if spec is not None else {}
-    if not records:
-        return pl.DataFrame(schema=schema)
-    overrides = dict(schema)
-    tz = _detect_timezone(records, spec)
-    if tz is not None:
-        overrides = {
-            k: (pl.Datetime("us", tz) if v == pl.Datetime("us") else v)
-            for k, v in overrides.items()
-        }
-    try:
-        df = pl.DataFrame(records, schema_overrides=overrides, infer_schema_length=None)
-    except ValueError as exc:
-        if "timezone" not in str(exc).lower():
-            raise
-        df = pl.DataFrame(
-            _normalize_gap_datetimes(records, spec),
-            schema_overrides=overrides,
-            infer_schema_length=None,
-        )
-    return _stringify_nested(df)
-
-
 def to_frames(datasets: dict[str, list[dict]]) -> dict[str, pl.DataFrame]:
     """Convert generated records to typed frames (reused by validate + export)."""
-    return {
-        name: _to_df(records, BEHAVIORAL_SPECS.get(name)) for name, records in datasets.items()
-    }
+    return {name: to_df(records, BEHAVIORAL_SPECS.get(name)) for name, records in datasets.items()}
 
 
 def validate(frames: dict[str, pl.DataFrame]) -> ValidationReport:

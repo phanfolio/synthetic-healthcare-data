@@ -1,0 +1,128 @@
+# Small-scale hospital model config for fast engine tests (PLAN §9.1 model
+# tier: 5-20 entities, 14-60 days). Rates are sized so the ED never starves
+# the inpatient side; band calibration uses the full default.yaml (@slow).
+home_timezone: America/Chicago
+
+demographics:
+  locale: en_US
+  sex: {M: 0.49, F: 0.51}
+  race: {White: 0.60, Black: 0.12, Hispanic: 0.18, Asian: 0.06, Other: 0.04}
+  age_groups:
+    - {label: child, min: 0, max: 17, weight: 0.10}
+    - {label: adult, min: 18, max: 64, weight: 0.65}
+    - {label: senior, min: 65, max: 95, weight: 0.25}
+
+facilities:
+  - {name: Riverside General, departments: [Emergency, ICU, General Medicine, Surgery]}
+
+departments:
+  Emergency: {mean_beds: 25, bed_types: [ed]}
+  ICU: {mean_beds: 25, bed_types: [icu]}
+  General Medicine: {mean_beds: 50, bed_types: [medsurg]}
+  Surgery: {mean_beds: 18, bed_types: [periop]}
+
+calendar:
+  monthly_factors: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+  weekend_factor: 0.9
+  holiday_factor: 0.8
+
+diagnoses: [sepsis, heart_failure, copd, pneumonia, fracture]
+
+ed:
+  arrival_rate_per_day: {default: 80.0}
+  hourly_profile: [1.0, 0.7, 0.5, 0.4, 0.4, 0.5, 0.7, 1.0, 1.6, 2.0, 2.2, 2.4, 2.4, 2.2, 2.0, 1.9, 1.8, 1.9, 2.0, 1.8, 1.6, 1.4, 1.2, 1.1]
+  ambulance_share: 0.20
+  esi_mix: [0.02, 0.08, 0.35, 0.40, 0.15]
+  esi_mix_acute: [0.10, 0.30, 0.40, 0.15, 0.05]
+  admit_probability_by_esi: {"1": 0.60, "2": 0.45, "3": 0.32, "4": 0.08, "5": 0.01}
+  triage_wait_minutes: [5, 45]
+  treat_release_los_hours:
+    "1": {shape: 1.6, scale: 5.0}
+    "2": {shape: 1.8, scale: 4.5}
+    "3": {shape: 2.0, scale: 3.0}
+    "4": {shape: 2.0, scale: 1.8}
+    "5": {shape: 2.0, scale: 1.2}
+  lwbs_base_hazard_per_hour: 0.015
+  lwbs_wait_scale_hours: 3.0
+  lwbs_check_minutes: 30
+  diversion_threshold_queue: 6
+  diversion_share: 0.40
+
+adt:
+  recorded_lag_minutes: [1, 30]
+
+inpatient:
+  los_hours:
+    icu: {shape: 2.0, scale: 65.0}
+    stepdown: {shape: 1.8, scale: 45.0}
+    medsurg: {shape: 2.0, scale: 55.0}
+    telemetry: {shape: 2.0, scale: 50.0}
+    periop: {shape: 1.6, scale: 60.0}
+    ed: {shape: 2.0, scale: 1.5}
+  overflow_threshold_hours: 12
+  icu_transfer_share: 0.30
+  icu_los_share: 0.45
+  transfer_cap_per_shift: 2
+  order_to_depart_hours: [1.0, 4.0]
+  disposition_mix: {home: 0.62, home_health: 0.10, snf: 0.16, rehab: 0.05, ama: 0.03, transfer_out: 0.04}
+
+readmission:
+  base_hazard_30d: 0.16
+  admit_probability: 0.70
+  early_multiplier: 1.3
+  lag_shape: 1.6
+  lag_scale_days: 6.0
+  dx_multipliers: {sepsis: 1.4, heart_failure: 1.4, copd: 1.3, pneumonia: 1.25, fracture: 0.9}
+  disposition_multipliers: {snf: 1.5, rehab: 1.3, home_health: 1.1, home: 0.8, ama: 1.4}
+
+returning:
+  revisit_share: 0.12
+
+barriers:
+  probability: 0.9
+  by_disposition:
+    snf: [snf_placement, transport, med_rec]
+    rehab: [snf_placement, transport, med_rec]
+    home_health: [home_health_setup, med_rec]
+    home: [med_rec]
+    ama: []
+    transfer_out: [transport]
+  resolution_hours:
+    snf_placement: {shape: 1.5, scale: 60.0}
+    home_health_setup: {shape: 1.5, scale: 12.0}
+    transport: {shape: 2.0, scale: 3.0}
+    med_rec: {shape: 2.0, scale: 2.0}
+    family_meeting: {shape: 1.5, scale: 6.0}
+    insurance_auth: {shape: 1.5, scale: 8.0}
+    pending_test: {shape: 1.5, scale: 10.0}
+
+workforce:
+  patients_per_rn: {icu: 2.0, stepdown: 3.5, medsurg: 5.0, telemetry: 4.0, periop: 5.0, ed: 4.0}
+  wage_rates: {registered_nurse: 52.0, cna: 22.0, physician: 160.0, evs: 19.0}
+  staffing_ratio_of_beds: 0.88
+  callout_probability: 0.04
+  overtime: {acceptance_probability: 0.50, weekly_cap_hours: 12.0, multiplier: 1.5}
+  agency: {availability: 0.80, premium_multiplier: 1.8}
+  evs_staff_per_facility: 4
+  publication_weeks_ahead: 4
+  weekend_shifts: true
+
+evs:
+  clean_minutes: 50
+  clean_minutes_isolation: 90
+
+electives:
+  bookings_per_day: 6.0
+  lead_days: [7, 45]
+  service_weights: {HSRV_00000002: 0.45, HSRV_00000005: 0.35, HSRV_00000003: 0.20}
+  cancel_cutoff_hour: 7
+  rebook_days: [7, 21]
+  patient_cancel_rate: 0.03
+
+charges:
+  room_board_daily: {icu: 4500.0, stepdown: 2800.0, medsurg: 2200.0, telemetry: 2400.0, ed: 1800.0, periop: 2200.0, isolation: 3000.0, surge: 2200.0}
+  procedure_by_service: {HSRV_00000002: 18000.0, HSRV_00000005: 14000.0, HSRV_00000003: 12000.0}
+
+budget:
+  monthly_labor_per_bed: 52000.0
+  monthly_supplies_per_bed: 8000.0

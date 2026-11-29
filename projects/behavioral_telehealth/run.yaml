@@ -1,0 +1,25 @@
+# Behavioral telehealth run configuration (ADR-011). Dates per D-3.
+project: behavioral_telehealth
+seed: 42
+model_config: projects/behavioral_telehealth/config/engine.yaml
+simulation:
+  start_date: 2025-12-01
+  home_timezone: America/New_York
+  warmup_days: 0
+extract:
+  cutoff_local: "02:00"
+  snapshot_weekday: 6
+  formats: [native, parquet]
+output:
+  root: outputs
+checkpoint:
+  every_days: 1
+  retain_daily: 14
+  retain_month_end: false
+defects:
+  enabled: true
+  rates:
+    duplicate: 0.005
+    missing: 0.01
+scenarios: []
+batch_prefix: BT

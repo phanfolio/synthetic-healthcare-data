@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+import json
 from datetime import date, datetime, timedelta
 
 import numpy as np
+
+from common.exporters.frames import serialize_value as _serialize_value
 
 
 class DefectInjector:
@@ -16,6 +19,11 @@ class DefectInjector:
     final output even after ``out_of_order`` reorders the rows. The ``_row_id`` is
     stripped from the returned records, so the defective output has the same schema
     as the clean ground truth.
+
+    Manifest rows always carry the fixed CO-2 schema (see
+    ``common.exporters.frames.DEFECT_MANIFEST_SCHEMA``): type-specific fields are
+    serialized into the ``details`` JSON column instead of appearing as ad-hoc
+    columns, so empty and populated manifests have identical columns and types.
     """
 
     def __init__(
@@ -51,11 +59,14 @@ class DefectInjector:
     @staticmethod
     def _serialize(value: object) -> str | None:
         """Canonical string form for manifest value columns (type-stable)."""
-        if value is None:
+        return _serialize_value(value)
+
+    @staticmethod
+    def _details(extra: dict) -> str | None:
+        """Canonical JSON for type-specific manifest fields."""
+        if not extra:
             return None
-        if isinstance(value, (datetime, date)):
-            return value.isoformat()
-        return str(value)
+        return json.dumps(extra, sort_keys=True, default=_serialize_value)
 
     @classmethod
     def _record(
@@ -71,14 +82,15 @@ class DefectInjector:
     ) -> None:
         manifest.append(
             {
-                "defect_id": len(manifest) + 1,
+                # Zero-padded so lexicographic order == application order.
+                "defect_id": f"{len(manifest) + 1:06d}",
                 "entity": entity,
                 "defect_type": defect_type,
                 "row_key": row_key,
                 "column": column,
                 "original_value": cls._serialize(original_value),
                 "injected_value": cls._serialize(injected_value),
-                **extra,
+                "details": cls._details(extra),
             }
         )
 

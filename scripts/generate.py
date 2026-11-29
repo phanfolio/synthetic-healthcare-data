@@ -1,3 +1,13 @@
+"""Legacy one-shot generator CLI (telehealth only until its M4 port).
+
+The hospital branch was removed with the legacy hospital pipeline (M3); the
+hospital is generated with the live-forward engine:
+
+    uv run python -m scripts.shd init --run projects/hospital_system/run.yaml
+
+This script is deleted entirely once the telehealth port lands (ADR-011).
+"""
+
 from __future__ import annotations
 
 import argparse
@@ -7,8 +17,6 @@ from pathlib import Path
 from common.config.models import DefectConfig, SimulationPeriod
 from projects.behavioral_telehealth.config.models import BehavioralTelehealthConfig
 from projects.behavioral_telehealth.pipeline import run_pipeline as bt_run
-from projects.hospital_system.config.models import HospitalSystemConfig
-from projects.hospital_system.pipeline import run_pipeline as hs_run
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -33,8 +41,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Generate synthetic healthcare datasets")
     parser.add_argument(
         "--project",
-        choices=["behavioral_telehealth", "hospital_system", "all"],
-        default="all",
+        choices=["behavioral_telehealth"],
+        default="behavioral_telehealth",
     )
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--output", type=Path, default=ROOT / "outputs")
@@ -43,21 +51,12 @@ def main() -> None:
 
     defects = None if args.no_defects else DEFAULT_DEFECTS
 
-    if args.project in ("behavioral_telehealth", "all"):
-        config = BehavioralTelehealthConfig.from_yaml(
-            ROOT / "projects/behavioral_telehealth/config/default.yaml"
-        )
-        period = SimulationPeriod(start=date(2024, 1, 1), end=date(2024, 12, 31))
-        out = bt_run(config, period, seed=args.seed, output_root=args.output, defects=defects)
-        _print_result("behavioral_telehealth", out)
-
-    if args.project in ("hospital_system", "all"):
-        config = HospitalSystemConfig.from_yaml(
-            ROOT / "projects/hospital_system/config/default.yaml"
-        )
-        period = SimulationPeriod(start=date(2024, 1, 1), end=date(2025, 12, 31))
-        out = hs_run(config, period, seed=args.seed, output_root=args.output, defects=defects)
-        _print_result("hospital_system", out)
+    config = BehavioralTelehealthConfig.from_yaml(
+        ROOT / "projects/behavioral_telehealth/config/default.yaml"
+    )
+    period = SimulationPeriod(start=date(2024, 1, 1), end=date(2024, 12, 31))
+    out = bt_run(config, period, seed=args.seed, output_root=args.output, defects=defects)
+    _print_result("behavioral_telehealth", out)
 
 
 if __name__ == "__main__":

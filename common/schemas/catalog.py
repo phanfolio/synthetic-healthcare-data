@@ -1,3 +1,10 @@
+"""Ruff lint exemptions and shared schema catalog (transitional).
+
+The hospital legacy specs were removed with the legacy pipeline (M3); the
+behavioral legacy specs remain until the telehealth port (M4), after which
+this module is deleted (ADR-010: catalogs live per project).
+"""
+
 from __future__ import annotations
 
 from .dataset import DatasetSpec, FieldSpec
@@ -201,114 +208,6 @@ BEHAVIORAL_SPECS: dict[str, DatasetSpec] = {
             _f("claim_id", "Utf8"),
             _f("amount", "Float64"),
             _f("paid_at", "Datetime"),
-        ),
-    }.items()
-}
-
-
-HOSPITAL_SPECS: dict[str, DatasetSpec] = {
-    name: spec
-    for name, spec in {
-        "facility": _spec(
-            "facility",
-            "org_system",
-            _f("facility_id", "Utf8", pk=True),
-            _f("name", "Utf8"),
-        ),
-        "department": _spec(
-            "department",
-            "org_system",
-            _f("department_id", "Utf8", pk=True),
-            _f("facility_id", "Utf8"),
-            _f("department_type", "Utf8"),
-        ),
-        "bed": _spec(
-            "bed",
-            "bed_management",
-            _f("bed_id", "Utf8", pk=True),
-            _f("department_id", "Utf8"),
-            _f("bed_type", "Utf8"),
-            _f("status", "Utf8"),
-        ),
-        "employee": _spec(
-            "employee",
-            "workforce_system",
-            _f("employee_id", "Utf8", pk=True),
-            _f("name", "Utf8"),
-            _f("role", "Utf8"),
-            _f("department_id", "Utf8"),
-        ),
-        "shift": _spec(
-            "shift",
-            "workforce_system",
-            _f("shift_id", "Utf8", pk=True),
-            _f("employee_id", "Utf8"),
-            _f("department_id", "Utf8"),
-            _f("shift_date", "Date"),
-            _f("shift_type", "Utf8"),
-            _f("start_hour", "Int64"),
-            _f("end_hour", "Int64"),
-        ),
-        "staffing_cost": _spec(
-            "staffing_cost",
-            "finance_system",
-            _f("shift_id", "Utf8", pk=True),
-            _f("employee_id", "Utf8"),
-            _f("department_id", "Utf8"),
-            _f("hours", "Float64"),
-            _f("wage_rate", "Float64"),
-            _f("cost", "Float64"),
-        ),
-        "patient": _spec(
-            "patient",
-            "ehr_system",
-            _f("patient_id", "Utf8", pk=True),
-            _f("first_name", "Utf8"),
-            _f("last_name", "Utf8"),
-            _f("sex", "Utf8"),
-            _f("race", "Utf8"),
-            _f("age", "Int64"),
-        ),
-        "adt_event": _spec(
-            "adt_event",
-            "adt_system",
-            _f("event_id", "Utf8", pk=True),
-            _f("event_type", "Utf8"),
-            _f("patient_id", "Utf8"),
-            _f("department_id", "Utf8"),
-            _f("bed_id", "Utf8", required=False),
-            _f("arrival_type", "Utf8"),
-            _f("occurred_at", "Datetime"),
-            _f("recorded_at", "Datetime"),
-        ),
-        "bed_assignment": _spec(
-            "bed_assignment",
-            "bed_management",
-            _f("assignment_id", "Utf8", pk=True),
-            _f("patient_id", "Utf8"),
-            _f("bed_id", "Utf8"),
-            _f("department_id", "Utf8"),
-            _f("admitted_at", "Datetime"),
-            _f("discharged_at", "Datetime"),
-        ),
-        "bed_closure": _spec(
-            "bed_closure",
-            "bed_management",
-            _f("bed_id", "Utf8"),
-            _f("department_id", "Utf8"),
-            _f("closure_reason", "Utf8"),
-            _f("start", "Date"),
-            _f("end", "Date"),
-        ),
-        "encounter": _spec(
-            "encounter",
-            "ehr_system",
-            _f("encounter_id", "Utf8", pk=True),
-            _f("patient_id", "Utf8"),
-            _f("department_id", "Utf8"),
-            _f("admitted_at", "Datetime"),
-            _f("discharged_at", "Datetime"),
-            _f("diagnosis", "Utf8"),
         ),
     }.items()
 }

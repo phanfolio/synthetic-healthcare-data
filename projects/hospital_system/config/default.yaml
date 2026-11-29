@@ -1,42 +1,13 @@
-# Hospital system — default MVP configuration.
-# Values are placeholder assumptions to be calibrated against reference data
-# (CMS Provider Data, AHRQ HCUP, BLS) before production-scale use.
+# Hospital system — engine model parameters (PLAN M3; ADR-011 run.yaml pins
+# the run identity, this file pins the behavioral model).
 #
-# NOTE: the arrival rates / bed counts / LOS below are illustrative and are NOT
-# calibrated to a target occupancy. The pipeline computes occupancy and warns
-# when it deviates from `target_occupancy`; calibrate against HCUP/AHA to close
-# that gap before relying on downstream capacity analytics.
+# Provenance rule (PLAN 0.2.3): every value below is hypothetical or
+# simplified until the assumption registry (M6-2) records a verified source.
+# Arrival rates are initial Little's-law estimates (M3-11 calibrates):
+#   target occupancy 0.80 * ~500 beds / mean stay ~4.8 d ~= 83 admissions/day;
+#   ED admit share ~0.157 -> ~430 ED arrivals/day; electives ~15/day.
 
-facilities:
-  - name: Riverside General
-    departments: [Emergency, ICU, General Medicine, Cardiology, Neurology, Orthopedics, Surgery]
-  - name: Lakeside Community
-    departments: [Emergency, General Medicine, Orthopedics]
-  - name: St. Mary's Medical Center
-    departments: [Emergency, ICU, General Medicine, Cardiology, Neurology, Orthopedics, Surgery]
-
-departments:
-  Emergency:
-    mean_beds: 25
-    bed_types: [ED]
-  ICU:
-    mean_beds: 30
-    bed_types: [ICU]
-  General Medicine:
-    mean_beds: 60
-    bed_types: [General, Telemetry]
-  Cardiology:
-    mean_beds: 30
-    bed_types: [General, Telemetry]
-  Neurology:
-    mean_beds: 20
-    bed_types: [General]
-  Orthopedics:
-    mean_beds: 25
-    bed_types: [General]
-  Surgery:
-    mean_beds: 20
-    bed_types: [General]
+home_timezone: America/Chicago
 
 demographics:
   locale: en_US
@@ -47,65 +18,124 @@ demographics:
     - {label: adult, min: 18, max: 64, weight: 0.65}
     - {label: senior, min: 65, max: 95, weight: 0.25}
 
-num_patients: 25000
-num_employees: 1500
+facilities:
+  - {name: Riverside General, departments: [Emergency, ICU, General Medicine, Cardiology, Neurology, Orthopedics, Surgery]}
+  - {name: Lakeside Community, departments: [Emergency, General Medicine, Orthopedics]}
+  - {name: St. Mary's Medical Center, departments: [Emergency, ICU, General Medicine, Cardiology, Neurology, Orthopedics, Surgery]}
 
-roles:
-  - Registered Nurse
-  - Physician
-  - Nurse Practitioner
-  - Certified Nursing Assistant
-  - Respiratory Therapist
-  - Pharmacist
-shift_types: [Day, Evening, Night]
-shift_hours:
-  Day: [7, 19]
-  Evening: [15, 23]
-  Night: [19, 7]
+departments:
+  Emergency: {mean_beds: 30, bed_types: [ed]}
+  ICU: {mean_beds: 30, bed_types: [icu]}
+  General Medicine: {mean_beds: 60, bed_types: [medsurg]}
+  Cardiology: {mean_beds: 30, bed_types: [telemetry]}
+  Neurology: {mean_beds: 20, bed_types: [medsurg]}
+  Orthopedics: {mean_beds: 25, bed_types: [medsurg]}
+  Surgery: {mean_beds: 40, bed_types: [periop]}
 
-los_days:
-  Emergency: 0.5
-  ICU: 3.5
-  General Medicine: 2.5
-  Cardiology: 3.0
-  Neurology: 2.0
-  Orthopedics: 2.0
-  Surgery: 2.5
-ed_arrival_rate_per_day: 25.0
-elective_arrival_rate_per_day: 12.0
-turnover_hours: 2.0
-discharge_delay_mean_hours: 8.0
-target_occupancy: 0.70
+calendar:
+  monthly_factors: [1.08, 0.98, 0.98, 0.98, 1.0, 1.0, 1.02, 1.0, 0.98, 1.0, 1.04, 1.06]
+  weekend_factor: 0.85
+  holiday_factor: 0.75
 
-# ADT modeling parameters.
-acuity_probabilities: {low: 0.5, moderate: 0.35, high: 0.15}
-acuity_los_multipliers: {low: 0.7, moderate: 1.0, high: 1.6}
-los_gamma_shape: 1.5
-ed_arrival_hour_window: [0.0, 24.0]
-elective_arrival_hour_window: [8.0, 16.0]
-recorded_at_lag_minutes: [1, 30]
-bed_count_jitter: 0.2
-ed_transfer_probability: 0.3
+diagnoses: [sepsis, heart_failure, copd, pneumonia, fracture, gi_bleed, stroke, cardiac_arrhythmia, dehydration, post_op_complication]
 
-# Hypothetical wages — NOT empirically sourced compensation.
-wage_rates:
-  Registered Nurse: 45.0
-  Physician: 120.0
-  Nurse Practitioner: 70.0
-  Certified Nursing Assistant: 20.0
-  Respiratory Therapist: 40.0
-  Pharmacist: 60.0
+ed:
+  arrival_rate_per_day: {default: 143.0}
+  # Facility-keyed rates are set by calibration (calibrated.yaml) so the
+  # Little's-law arithmetic is recorded, not magic.
+  hourly_profile: [1.0, 0.7, 0.5, 0.4, 0.4, 0.5, 0.7, 1.0, 1.6, 2.0, 2.2, 2.4, 2.4, 2.2, 2.0, 1.9, 1.8, 1.9, 2.0, 1.8, 1.6, 1.4, 1.2, 1.1]
+  ambulance_share: 0.20
+  esi_mix: [0.02, 0.08, 0.35, 0.40, 0.15]
+  esi_mix_acute: [0.10, 0.30, 0.40, 0.15, 0.05]
+  admit_probability_by_esi: {"1": 0.60, "2": 0.45, "3": 0.32, "4": 0.08, "5": 0.01}
+  triage_wait_minutes: [5, 45]
+  treat_release_los_hours:
+    "1": {shape: 1.6, scale: 4.0}
+    "2": {shape: 1.8, scale: 3.5}
+    "3": {shape: 2.0, scale: 2.2}
+    "4": {shape: 2.0, scale: 1.4}
+    "5": {shape: 2.0, scale: 1.0}
+  lwbs_base_hazard_per_hour: 0.008
+  lwbs_wait_scale_hours: 3.0
+  lwbs_check_minutes: 30
+  diversion_threshold_queue: 6
+  diversion_share: 0.40
 
-diagnoses:
-  - Sepsis
-  - Pneumonia
-  - Heart Failure
-  - COPD Exacerbation
-  - Stroke
-  - Hip Fracture
-  - Acute Kidney Injury
-  - Atrial Fibrillation
+adt:
+  recorded_lag_minutes: [1, 30]
 
-seasonality:
-  monthly_factors: [1.2, 1.2, 1.0, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 1.0, 1.1, 1.3]
-  weekend_factor: 1.1
+inpatient:
+  los_hours:
+    icu: {shape: 2.0, scale: 65.0}
+    stepdown: {shape: 1.8, scale: 45.0}
+    medsurg: {shape: 2.0, scale: 55.0}
+    telemetry: {shape: 2.0, scale: 50.0}
+    periop: {shape: 1.6, scale: 60.0}
+    ed: {shape: 2.0, scale: 1.5}
+  overflow_threshold_hours: 12
+  icu_transfer_share: 0.42
+  icu_los_share: 0.45
+  transfer_cap_per_shift: 2
+  order_to_depart_hours: [1.0, 4.0]
+  disposition_mix: {home: 0.62, home_health: 0.10, snf: 0.16, rehab: 0.05, ama: 0.03, transfer_out: 0.04}
+
+readmission:
+  base_hazard_30d: 0.16
+  admit_probability: 0.70
+  early_multiplier: 1.3
+  lag_shape: 1.6
+  lag_scale_days: 6.0
+  dx_multipliers: {sepsis: 1.4, heart_failure: 1.4, copd: 1.3, pneumonia: 1.25, fracture: 0.9, gi_bleed: 1.2, stroke: 1.3, cardiac_arrhythmia: 1.1, dehydration: 0.9, post_op_complication: 1.0}
+  disposition_multipliers: {snf: 1.5, rehab: 1.3, home_health: 1.1, home: 0.8, ama: 1.4}
+
+returning:
+  revisit_share: 0.12
+
+barriers:
+  probability: 0.9
+  by_disposition:
+    snf: [snf_placement, transport, med_rec]
+    rehab: [snf_placement, transport, med_rec]
+    home_health: [home_health_setup, med_rec]
+    home: [med_rec]
+    ama: []
+    transfer_out: [transport]
+  resolution_hours:
+    snf_placement: {shape: 1.5, scale: 60.0}
+    home_health_setup: {shape: 1.5, scale: 12.0}
+    transport: {shape: 2.0, scale: 3.0}
+    med_rec: {shape: 2.0, scale: 2.0}
+    family_meeting: {shape: 1.5, scale: 6.0}
+    insurance_auth: {shape: 1.5, scale: 8.0}
+    pending_test: {shape: 1.5, scale: 10.0}
+
+workforce:
+  patients_per_rn: {icu: 2.0, stepdown: 3.5, medsurg: 5.0, telemetry: 4.0, periop: 5.0, ed: 4.0}
+  wage_rates: {registered_nurse: 52.0, cna: 22.0, physician: 160.0, evs: 19.0}
+  staffing_ratio_of_beds: 0.88
+  callout_probability: 0.04
+  overtime: {acceptance_probability: 0.50, weekly_cap_hours: 12.0, multiplier: 1.5}
+  agency: {availability: 0.80, premium_multiplier: 1.8}
+  evs_staff_per_facility: 2
+  publication_weeks_ahead: 4
+  weekend_shifts: true
+
+evs:
+  clean_minutes: 55
+  clean_minutes_isolation: 90
+
+electives:
+  bookings_per_day: 16.0
+  lead_days: [7, 45]
+  service_weights: {HSRV_00000002: 0.45, HSRV_00000005: 0.35, HSRV_00000003: 0.20}
+  cancel_cutoff_hour: 7
+  rebook_days: [7, 21]
+  patient_cancel_rate: 0.03
+
+charges:
+  room_board_daily: {icu: 4500.0, stepdown: 2800.0, medsurg: 2200.0, telemetry: 2400.0, ed: 1800.0, periop: 2200.0, isolation: 3000.0, surge: 2200.0}
+  procedure_by_service: {HSRV_00000002: 18000.0, HSRV_00000005: 14000.0, HSRV_00000003: 12000.0}
+
+budget:
+  monthly_labor_per_bed: 52000.0
+  monthly_supplies_per_bed: 8000.0

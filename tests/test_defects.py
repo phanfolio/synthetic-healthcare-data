@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from datetime import datetime, timedelta
 
 import pytest
@@ -15,10 +16,16 @@ def _records():
 
 
 def _records_with_time():
-    base = datetime(2024, 1, 1, 8, 0, 0)
+    # Deliberately naive: exercises the injector's naive-datetime path.
+    base = datetime(2024, 1, 1, 8, 0, 0)  # noqa: DTZ001
     return [
         {"id": i, "name": f"n{i}", "recorded_at": base + timedelta(minutes=i)} for i in range(100)
     ]
+
+
+def _details(m: dict) -> dict:
+    """Type-specific manifest fields live in the canonical ``details`` JSON."""
+    return json.loads(m["details"]) if m["details"] else {}
 
 
 def _replay(clean: list[dict], manifest: list[dict]) -> list[dict]:
@@ -27,20 +34,21 @@ def _replay(clean: list[dict], manifest: list[dict]) -> list[dict]:
     pos = {i: i for i in range(len(recs))}
     for m in sorted(manifest, key=lambda r: r["defect_id"]):
         t = m["defect_type"]
+        d = _details(m)
         if t == "duplicate":
-            src = pos[m["duplicate_of"]]
+            src = pos[d["duplicate_of"]]
             recs.append(dict(recs[src]))
             pos[m["row_key"]] = len(recs) - 1
         elif t == "missing":
             recs[pos[m["row_key"]]][m["column"]] = None
         elif t == "late_arrival":
             p = pos[m["row_key"]]
-            recs[p][m["column"]] = DefectInjector._shift(recs[p][m["column"]], m["delay_hours"])
+            recs[p][m["column"]] = DefectInjector._shift(recs[p][m["column"]], d["delay_hours"])
         elif t == "out_of_order":
             a = pos[m["row_key"]]
-            b = pos[m["swapped_with"]]
+            b = pos[d["swapped_with"]]
             recs[a], recs[b] = recs[b], recs[a]
-            pos[m["row_key"]], pos[m["swapped_with"]] = b, a
+            pos[m["row_key"]], pos[d["swapped_with"]] = b, a
     return recs
 
 
@@ -58,7 +66,7 @@ def test_duplicate_injects_and_manifests():
     dups = [m for m in manifest if m["defect_type"] == "duplicate"]
     assert len(dups) == len(records) - 100
     assert all(m["entity"] == "patient" for m in dups)
-    assert all(m["duplicate_of"] is not None for m in dups)
+    assert all(_details(m)["duplicate_of"] is not None for m in dups)
 
 
 def test_missing_injects_nulls():
@@ -79,7 +87,8 @@ def test_out_of_order_swaps_adjacent():
     assert records != original
     assert all(m["defect_type"] == "out_of_order" for m in manifest)
     for m in manifest:
-        assert m["target_position"] == m["source_position"] + 1
+        d = _details(m)
+        assert d["target_position"] == d["source_position"] + 1
 
 
 def test_deterministic():
@@ -137,7 +146,7 @@ def test_late_arrival_shifts_recorded_at_forward():
     assert len(late) == len(records)
     for m in late:
         assert m["column"] == "recorded_at"
-        assert m["delay_hours"] == 2.0
+        assert _details(m)["delay_hours"] == 2.0
         shifted = datetime.fromisoformat(m["injected_value"]) - datetime.fromisoformat(
             m["original_value"]
         )

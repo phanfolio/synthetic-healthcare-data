@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from enum import Enum
+from enum import StrEnum
 
 
-class TimestampSemantic(str, Enum):
+class TimestampSemantic(StrEnum):
     """Standard meanings for timestamp fields across source systems.
 
     Keeping these distinct (rather than one generic ``timestamp``) is what allows

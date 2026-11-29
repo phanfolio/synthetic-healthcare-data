@@ -23,4 +23,4 @@ def test_as_utc_converts_and_rejects_naive():
     aware = datetime(2024, 6, 1, 12, 0, tzinfo=UTC)
     assert as_utc(aware) == aware
     with pytest.raises(ValueError):
-        as_utc(datetime(2024, 6, 1, 12, 0))
+        as_utc(datetime(2024, 6, 1, 12, 0))  # noqa: DTZ001 - naive on purpose

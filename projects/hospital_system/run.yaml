@@ -1,0 +1,39 @@
+# Hospital system run configuration (ADR-011). Dates per D-3: bootstrap from
+# 2024-12-01 through yesterday, then advance daily.
+project: hospital_system
+seed: 42
+model_config: projects/hospital_system/config/default.yaml
+simulation:
+  start_date: 2024-12-01
+  home_timezone: America/Chicago
+  warmup_days: 0
+extract:
+  cutoff_local: "02:00"
+  snapshot_weekday: 6
+  formats: [native, parquet]
+output:
+  root: outputs
+checkpoint:
+  every_days: 1
+  retain_daily: 14
+  retain_month_end: false
+defects:
+  enabled: true
+  rates:
+    duplicate: 0.005
+    missing: 0.01
+# The delivered history exercises one scenario end-to-end (PLAN §6.H.3 line
+# 716): a planned maintenance closure at the main facility, known 21 days
+# ahead (bed_closure rows forecast-visible from 2026-10-20), beds blocked
+# 2026-11-10 .. 2026-11-25, released the morning after. The window
+# straddles the rebuild-from-D-10 proof, so closure state must survive
+# checkpoint round-trips.
+scenarios:
+  - name: fall_maintenance_2026
+    kind: bed_maintenance_closure
+    start: 2026-11-10
+    end: 2026-11-25
+    magnitude: 0.03
+    targets:
+      facility_id: HFAC_00000001
+batch_prefix: HS

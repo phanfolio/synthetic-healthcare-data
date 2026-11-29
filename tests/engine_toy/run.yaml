@@ -1,0 +1,27 @@
+# Toy project run configuration (ADR-011). Tests copy this file into a
+# temporary directory with a rewritten output root; the committed root is a
+# placeholder so an accidental manual run fails loudly instead of writing
+# into the real projects' outputs.
+project: toy_queue
+seed: 42
+model_config: tests/engine_toy/model.yaml
+simulation:
+  start_date: 2025-01-01
+  home_timezone: America/New_York
+  warmup_days: 0
+extract:
+  cutoff_local: "02:00"
+  snapshot_weekday: 6
+  formats: [native, parquet]
+output:
+  root: outputs_toy_DO_NOT_WRITE
+checkpoint:
+  every_days: 1
+  retain_daily: 14
+  retain_month_end: true
+defects:
+  enabled: true
+  rates:
+    duplicate: 0.02
+    missing: 0.05
+scenarios: []

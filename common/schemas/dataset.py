@@ -1,49 +1,88 @@
+"""Dataset catalog model (ADR-010: the catalog is the single source of truth).
+
+The new per-project catalogs (``projects/<p>/catalog.py``) declare every
+entity with full metadata: load class, grain, business purpose, field-level
+descriptions, timestamp roles, domains and foreign keys. Docs, validation and
+the landing contract are all derived from these declarations.
+
+Metadata added by ADR-010 carries defaults so the *legacy* transitional specs
+in ``common/schemas/catalog.py`` keep constructing during the engine port; the
+catalog-lint test (PLAN M1-1) enforces the real requirements — non-empty grain,
+``load_class``, ``business_purpose``, field descriptions and ``ts_role`` on
+timestamps — on the per-project catalogs.
+"""
+
 from __future__ import annotations
 
+from enum import StrEnum
+from typing import Literal
+
 import polars as pl
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+
+class TsRole(StrEnum):
+    """Meaning of a timestamp field (ADR-005). Drives leakage tests and docs."""
+
+    occurred = "occurred"  # when it actually happened (simulated truth)
+    recorded = "recorded"  # when the source system wrote it (>= occurred)
+    scheduled = "scheduled"  # future-dated plan known at publish time
+    planned = "planned"  # future-dated plan known at publish time
+    effective_start = "effective_start"  # validity interval start
+    effective_end = "effective_end"  # validity interval end
+    source_created = "source_created"  # record bookkeeping (first write)
+    source_updated = "source_updated"  # record bookkeeping (last write)
+    extracted = "extracted"  # _extracted_at
+
+
+class LoadClass(StrEnum):
+    """How a table's rows are delivered downstream (§5.3)."""
+
+    event = "event"  # append-only; recorded_at in the batch window
+    entity = "entity"  # one row per change (I/U/D); source_updated_at in window
+    snapshot = "snapshot"  # full image per snapshot_cadence
+    reference = "reference"  # day 0, then only on change (full image)
 
 
 class FieldSpec(BaseModel):
-    """A single column of an expected dataset schema."""
+    """A single column of a dataset, with full contract metadata."""
 
     name: str
-    dtype: str  # polars dtype name, e.g. "Utf8", "Int64", "Datetime"
+    dtype: str  # polars dtype name, e.g. "Utf8", "DatetimeUTC"
     required: bool = True
     primary_key: bool = False
-    foreign_key: str | None = None  # e.g. "patient.patient_id"
+    foreign_key: str | None = None  # "entity.field"
+    ts_role: TsRole | None = None
+    domain: list[str] | None = None  # categorical domain (validated)
+    description: str = ""  # REQUIRED by catalog lint (non-empty)
+    defect_eligible: bool = True  # missing/inconsistent defects may target it
+    pii_synthetic: bool = False  # synthetic names/phones/emails (docs flag)
 
     model_config = {"extra": "forbid"}
 
-
-# Maps the :attr:`FieldSpec.dtype` names to concrete Polars data types. Datetime
-# fields are mapped to a naive microsecond type here; callers that know the data
-# carries a time zone can wrap the result (see ``DatasetSpec.polars_schema``).
-_DTYPE_TO_POLARS: dict[str, pl.DataType] = {
-    "Utf8": pl.Utf8,
-    "String": pl.Utf8,
-    "Int64": pl.Int64,
-    "Int32": pl.Int32,
-    "Float64": pl.Float64,
-    "Boolean": pl.Boolean,
-    "Date": pl.Date,
-    "Datetime": pl.Datetime("us"),
-}
-
-
-def dtype_to_polars(dtype: str) -> pl.DataType:
-    try:
-        return _DTYPE_TO_POLARS[dtype]
-    except KeyError as exc:  # pragma: no cover - defensive
-        raise ValueError(f"unknown dtype {dtype!r}") from exc
+    @field_validator("description")
+    @classmethod
+    def _description_str(cls, v: str) -> str:
+        if not isinstance(v, str):
+            raise ValueError("description must be a string")
+        return v
 
 
 class DatasetSpec(BaseModel):
-    """Expected schema for an exported dataset, used by validation."""
+    """A dataset (source-system table) with contract metadata."""
 
     name: str
     source_system: str
-    grain: str | None = None
+    load_class: LoadClass = LoadClass.event
+    grain: str = ""  # REQUIRED by catalog lint (non-empty)
+    business_purpose: str = ""
+    update_behavior: str = ""
+    known_imperfections: list[str] = Field(default_factory=list)
+    downstream_uses: list[str] = Field(default_factory=list)
+    unique_keys: list[list[str]] = Field(default_factory=list)
+    native_format: Literal["csv", "ndjson", "parquet"] = "parquet"
+    status: Literal["implemented", "planned"] = "planned"
+    snapshot_cadence: Literal["daily", "weekly", "monthly"] | None = None
     fields: list[FieldSpec] = Field(default_factory=list)
 
     model_config = {"extra": "forbid"}
@@ -61,11 +100,38 @@ class DatasetSpec(BaseModel):
         return [(f.name, f.foreign_key) for f in self.fields if f.foreign_key]
 
     def polars_schema(self) -> dict[str, pl.DataType]:
-        """A typed Polars schema for every declared field.
-
-        Datetime fields map to a naive ``Datetime("us")``. Frames built from this
-        schema guarantee a concrete type for every known column (so empty frames
-        and all-null columns stay typed) without asserting anything about columns
-        the spec does not declare.
-        """
+        """A typed Polars schema for every declared field."""
         return {f.name: dtype_to_polars(f.dtype) for f in self.fields}
+
+    def field(self, name: str) -> FieldSpec | None:
+        for f in self.fields:
+            if f.name == name:
+                return f
+        return None
+
+
+# Maps the :attr:`FieldSpec.dtype` names to concrete Polars data types.
+# "Datetime" is a naive microsecond type (legacy specs); "DatetimeUTC" is the
+# ADR-005 storage type for every exported timestamp.
+_DTYPE_TO_POLARS: dict[str, pl.DataType] = {
+    "Utf8": pl.Utf8,
+    "String": pl.Utf8,
+    "Int64": pl.Int64,
+    "Int32": pl.Int32,
+    "Int16": pl.Int16,
+    "Float64": pl.Float64,
+    "Boolean": pl.Boolean,
+    "Date": pl.Date,
+    "Datetime": pl.Datetime("us"),
+    "DatetimeUTC": pl.Datetime("us", "UTC"),
+}
+
+#: dtypes that represent an instant in time and therefore need a ts_role.
+TIMESTAMP_DTYPES = {"Datetime", "DatetimeUTC"}
+
+
+def dtype_to_polars(dtype: str) -> pl.DataType:
+    try:
+        return _DTYPE_TO_POLARS[dtype]
+    except KeyError as exc:  # pragma: no cover - defensive
+        raise ValueError(f"unknown dtype {dtype!r}") from exc

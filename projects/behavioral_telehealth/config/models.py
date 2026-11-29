@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from enum import StrEnum
 from pathlib import Path
 
 import yaml
@@ -7,6 +8,26 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from common.config.models import ScenarioConfig, SeasonalityConfig
 from common.generators.person import PersonConfig
+
+
+class TelehealthScenarioKind(StrEnum):
+    """Scenario kinds the telehealth project understands (CO-3, PLAN §6.T.3)."""
+
+    demand_surge = "demand_surge"
+    provider_shortage = "provider_shortage"
+    provider_onboarding_wave = "provider_onboarding_wave"
+    payer_contract_change = "payer_contract_change"
+    license_lapse = "license_lapse"
+    routing_policy_change = "routing_policy_change"
+    denial_rule_change = "denial_rule_change"
+    eligibility_api_outage = "eligibility_api_outage"
+    marketing_campaign = "marketing_campaign"
+
+
+class TelehealthScenarioConfig(ScenarioConfig):
+    """Telehealth scenario with a validated ``kind`` (unknown kinds raise)."""
+
+    kind: TelehealthScenarioKind
 
 
 class PayerSpec(BaseModel):
@@ -47,7 +68,7 @@ class BehavioralTelehealthConfig(BaseModel):
     claim_denial_rate: float = Field(ge=0.0, le=1.0, default=0.10)
     resubmission_rate: float = Field(ge=0.0, le=1.0, default=0.5)
     seasonality: SeasonalityConfig | None = None
-    scenarios: list[ScenarioConfig] = Field(default_factory=list)
+    scenarios: list[TelehealthScenarioConfig] = Field(default_factory=list)
 
     # Population / coverage
     coverage_rate: float = Field(ge=0.0, le=1.0, default=0.9)

@@ -1,0 +1,59 @@
+# Small-scale telehealth model config for fast engine tests (PLAN §9.1:
+# 5-20 entities, 14-60 days). Band calibration uses config/engine.yaml (@slow).
+home_timezone: America/New_York
+
+demographics:
+  locale: en_US
+  sex: {M: 0.49, F: 0.51}
+  race: {White: 0.60, Black: 0.12, Hispanic: 0.18, Asian: 0.06, Other: 0.04}
+  age_groups:
+    - {label: adult, min: 18, max: 64, weight: 0.90}
+    - {label: senior, min: 65, max: 90, weight: 0.10}
+
+states: [NY, CA, IL]
+
+providers:
+  count: 12
+  min_weekly: 15
+  max_weekly: 40
+  panel_cap: 400
+
+demand:
+  referrals_per_day:
+    NY: 6.0
+    CA: 4.0
+    IL: 3.0
+  initial_panel_size: 400
+  monthly_factors: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+  weekday_factors: [1.05, 1.10, 1.10, 1.08, 1.05, 0.55, 0.35]
+
+intake:
+  abandonment_by_step:
+    demographics: 0.05
+    insurance: 0.14
+    clinical: 0.08
+    scheduling: 0.06
+  abandonment_source_boost: 1.3
+
+eligibility:
+  error_timeout_rate: 0.02
+  copay_default: 30.0
+
+scheduling:
+  rolling_horizon_days: 21
+  request_timeout_days: 30
+
+attendance:
+  cancel_rate: 0.14
+  reengage_rate: 0.5
+
+outreach:
+  failure_rate: 0.05
+
+fees:
+  medication_management: 220.0
+  therapy: 160.0
+
+followups:
+  med_management_weeks: 4
+  therapy_weeks: 2

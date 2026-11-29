@@ -1,0 +1,6 @@
+# Toy queue model parameters (small enough to reason about).
+arrivals_per_day: 8.0
+recorded_lag_minutes: [1, 30]
+duration_shape: 2.0
+duration_scale_minutes: 45.0
+widgets: [alpha, beta, gamma, delta, epsilon]

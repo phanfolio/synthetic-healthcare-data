@@ -2,13 +2,15 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from common.schemas.catalog import BEHAVIORAL_SPECS, HOSPITAL_SPECS
+from common.schemas.catalog import BEHAVIORAL_SPECS
 
 ROOT = Path(__file__).resolve().parents[1]
 
+# The hospital dictionary is generated from its catalog via
+# `uv run python -m scripts.shd docs` (M1-5); this legacy script covers the
+# telehealth legacy pipeline only until its M4 port folds it into `shd docs`.
 _PROJECTS = {
     "behavioral_telehealth": BEHAVIORAL_SPECS,
-    "hospital_system": HOSPITAL_SPECS,
 }
 
 

@@ -280,9 +280,7 @@ class SchedulingSimulation(Generator):
         cov_plan = cov["plan_id"]
 
         plan_at_request = (
-            cov_plan
-            if cov_eff <= min_date and (cov_term is None or min_date <= cov_term)
-            else None
+            cov_plan if cov_eff <= min_date and (cov_term is None or min_date <= cov_term) else None
         )
 
         reasons: set[str] = set()

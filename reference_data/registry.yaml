@@ -1,0 +1,117 @@
+# Source registry (PLAN M6-1, SPEC §4).
+# One entry per SPEC §4 source. Values marked `unverified` were NOT
+# retrieved during this run; `retrieved_at`/`version` are null until the
+# owner verifies them. Suitability is the plan's honest assessment.
+sources:
+  synthea:
+    url: https://github.com/synthetichealth/synthea
+    access: open
+    license: Apache-2.0 (per repository README; verify before redistribution)
+    license_verified: false
+    format: synthetic FHIR/CSV records
+    coverage: synthetic Massachusetts-style population, unlimited generation
+    temporal_coverage: generated on demand
+    records_vs_statistics: records
+    suitability:
+      hospital_system: optional clinical backstory (ADR-013)
+      behavioral_telehealth: optional clinical backstory (ADR-013)
+    retrieved_at: null
+    version: null
+    used_for: "ADR-013 optional import; fallback clinical generators are the default (unverified)"
+  synthetic_mass:
+    url: https://synthetichealth.github.io/synthea/
+    access: open
+    license: unverified
+    license_verified: false
+    format: pre-generated synthetic population
+    coverage: unverified
+    temporal_coverage: unverified
+    records_vs_statistics: records
+    suitability: {hospital_system: unverified, behavioral_telehealth: unverified}
+    retrieved_at: null
+    version: null
+    used_for: "not used in this run"
+  cms_synpuf:
+    url: https://www.cms.gov/data-research/statistics-trends-and-reports/medicare-claims-synthetic-public-use-files
+    access: open
+    license: unverified
+    license_verified: false
+    format: synthetic claims (PUF)
+    coverage: national synthetic Medicare
+    temporal_coverage: unverified
+    records_vs_statistics: records
+    suitability: {hospital_system: unverified, behavioral_telehealth: "claims-structure reference only (not used)"}
+    retrieved_at: null
+    version: null
+    used_for: "not used; SPEC §4 warning: not representative of real utilization"
+  nppes:
+    url: https://npiregistry.cms.hhs.gov/
+    access: open
+    license: unverified (public disclosure data)
+    license_verified: false
+    format: provider registry API/downloads
+    coverage: US providers
+    temporal_coverage: current
+    records_vs_statistics: records
+    suitability: {hospital_system: unverified, behavioral_telehealth: "provider distribution reference (not imported this run)"}
+    retrieved_at: null
+    version: null
+    used_for: "not imported; provider mix is config-hypothetical"
+  us_census_acs:
+    url: https://data.census.gov/
+    access: open
+    license: U.S. government works (public domain; verify per product)
+    license_verified: false
+    format: summary tables
+    coverage: US population by state/age/sex/race
+    temporal_coverage: annual
+    records_vs_statistics: statistics
+    suitability:
+      hospital_system: "state demographic shares (planned calibration input)"
+      behavioral_telehealth: "state demographic shares (planned calibration input)"
+    retrieved_at: null
+    version: null
+    used_for: "demographics remain config-hypothetical in this run; TODO(calibrate)"
+  hcup:
+    url: https://hcup-us.ahrq.gov/
+    access: "requires license agreement (stop-and-ask per PLAN 0.2.7)"
+    license: restricted (DUA required)
+    license_verified: false
+    format: summary statistics / databases
+    coverage: US hospital utilization
+    temporal_coverage: annual
+    records_vs_statistics: statistics
+    suitability:
+      hospital_system: "ALOS and readmission benchmarks (owner must accept DUA)"
+      behavioral_telehealth: n/a
+    retrieved_at: null
+    version: null
+    used_for: "not retrieved; ALOS/readmission bands remain hypothetical (TODO(calibrate))"
+  bls_oes:
+    url: https://www.bls.gov/oes/
+    access: open
+    license: unverified
+    license_verified: false
+    format: summary tables
+    coverage: US wages by occupation
+    temporal_coverage: annual
+    records_vs_statistics: statistics
+    suitability:
+      hospital_system: "RN/CNA wage calibration (planned)"
+      behavioral_telehealth: n/a
+    retrieved_at: null
+    version: null
+    used_for: "wages remain config-hypothetical (TODO(calibrate))"
+  mimic_iv:
+    url: https://physionet.org/content/mimiciv/
+    access: "requires credentialed access (stop-and-ask per PLAN 0.2.7)"
+    license: restricted (PhysioNet DUA)
+    license_verified: false
+    format: de-identified critical-care records
+    coverage: single-center ICU
+    temporal_coverage: 2008-2019
+    records_vs_statistics: records
+    suitability: {hospital_system: "not imported (optional; owner must complete credentialing)", behavioral_telehealth: n/a}
+    retrieved_at: null
+    version: null
+    used_for: "not retrieved"

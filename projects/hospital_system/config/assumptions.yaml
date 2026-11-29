@@ -1,0 +1,989 @@
+# Assumption sidecar (ADR-014) — GENERATED skeleton; reviewed per entry.
+# Model config: projects/hospital_system/config/default.yaml
+# Hospital engine parameters (M3).
+
+assumptions:
+  home_timezone:
+    units: text
+    meaning: model parameter at 'home_timezone'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  demographics.locale:
+    units: text
+    meaning: model parameter at 'demographics.locale'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  demographics.sex.M:
+    units: value
+    meaning: model parameter at 'demographics.sex.M'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  demographics.sex.F:
+    units: value
+    meaning: model parameter at 'demographics.sex.F'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  demographics.race.White:
+    units: value
+    meaning: model parameter at 'demographics.race.White'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  demographics.race.Black:
+    units: value
+    meaning: model parameter at 'demographics.race.Black'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  demographics.race.Hispanic:
+    units: value
+    meaning: model parameter at 'demographics.race.Hispanic'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  demographics.race.Asian:
+    units: value
+    meaning: model parameter at 'demographics.race.Asian'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  demographics.race.Other:
+    units: value
+    meaning: model parameter at 'demographics.race.Other'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  demographics.age_groups:
+    units: text
+    meaning: model parameter at 'demographics.age_groups'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  facilities:
+    units: text
+    meaning: model parameter at 'facilities'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  departments.Emergency.mean_beds:
+    units: value
+    meaning: model parameter at 'departments.Emergency.mean_beds'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  departments.Emergency.bed_types:
+    units: text
+    meaning: model parameter at 'departments.Emergency.bed_types'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  departments.ICU.mean_beds:
+    units: value
+    meaning: model parameter at 'departments.ICU.mean_beds'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  departments.ICU.bed_types:
+    units: text
+    meaning: model parameter at 'departments.ICU.bed_types'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  departments.General Medicine.mean_beds:
+    units: value
+    meaning: model parameter at 'departments.General Medicine.mean_beds'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  departments.General Medicine.bed_types:
+    units: text
+    meaning: model parameter at 'departments.General Medicine.bed_types'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  departments.Cardiology.mean_beds:
+    units: value
+    meaning: model parameter at 'departments.Cardiology.mean_beds'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  departments.Cardiology.bed_types:
+    units: text
+    meaning: model parameter at 'departments.Cardiology.bed_types'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  departments.Neurology.mean_beds:
+    units: value
+    meaning: model parameter at 'departments.Neurology.mean_beds'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  departments.Neurology.bed_types:
+    units: text
+    meaning: model parameter at 'departments.Neurology.bed_types'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  departments.Orthopedics.mean_beds:
+    units: value
+    meaning: model parameter at 'departments.Orthopedics.mean_beds'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  departments.Orthopedics.bed_types:
+    units: text
+    meaning: model parameter at 'departments.Orthopedics.bed_types'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  departments.Surgery.mean_beds:
+    units: value
+    meaning: model parameter at 'departments.Surgery.mean_beds'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  departments.Surgery.bed_types:
+    units: text
+    meaning: model parameter at 'departments.Surgery.bed_types'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  calendar.monthly_factors:
+    units: text
+    meaning: model parameter at 'calendar.monthly_factors'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  calendar.weekend_factor:
+    units: value
+    meaning: model parameter at 'calendar.weekend_factor'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  calendar.holiday_factor:
+    units: value
+    meaning: model parameter at 'calendar.holiday_factor'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  diagnoses:
+    units: text
+    meaning: model parameter at 'diagnoses'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  ed.arrival_rate_per_day.default:
+    units: per-day probability
+    meaning: model parameter at 'ed.arrival_rate_per_day.default'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  ed.hourly_profile:
+    units: text
+    meaning: model parameter at 'ed.hourly_profile'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  ed.ambulance_share:
+    units: fraction
+    meaning: model parameter at 'ed.ambulance_share'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  ed.esi_mix:
+    units: text
+    meaning: model parameter at 'ed.esi_mix'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  ed.esi_mix_acute:
+    units: text
+    meaning: model parameter at 'ed.esi_mix_acute'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  ed.admit_probability_by_esi.1:
+    units: fraction
+    meaning: model parameter at 'ed.admit_probability_by_esi.1'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  ed.admit_probability_by_esi.2:
+    units: fraction
+    meaning: model parameter at 'ed.admit_probability_by_esi.2'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  ed.admit_probability_by_esi.3:
+    units: fraction
+    meaning: model parameter at 'ed.admit_probability_by_esi.3'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  ed.admit_probability_by_esi.4:
+    units: fraction
+    meaning: model parameter at 'ed.admit_probability_by_esi.4'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  ed.admit_probability_by_esi.5:
+    units: fraction
+    meaning: model parameter at 'ed.admit_probability_by_esi.5'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  ed.triage_wait_minutes:
+    units: text
+    meaning: model parameter at 'ed.triage_wait_minutes'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  ed.treat_release_los_hours.1.shape:
+    units: hours
+    meaning: model parameter at 'ed.treat_release_los_hours.1.shape'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  ed.treat_release_los_hours.1.scale:
+    units: hours
+    meaning: model parameter at 'ed.treat_release_los_hours.1.scale'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  ed.treat_release_los_hours.2.shape:
+    units: hours
+    meaning: model parameter at 'ed.treat_release_los_hours.2.shape'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  ed.treat_release_los_hours.2.scale:
+    units: hours
+    meaning: model parameter at 'ed.treat_release_los_hours.2.scale'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  ed.treat_release_los_hours.3.shape:
+    units: hours
+    meaning: model parameter at 'ed.treat_release_los_hours.3.shape'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  ed.treat_release_los_hours.3.scale:
+    units: hours
+    meaning: model parameter at 'ed.treat_release_los_hours.3.scale'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  ed.treat_release_los_hours.4.shape:
+    units: hours
+    meaning: model parameter at 'ed.treat_release_los_hours.4.shape'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  ed.treat_release_los_hours.4.scale:
+    units: hours
+    meaning: model parameter at 'ed.treat_release_los_hours.4.scale'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  ed.treat_release_los_hours.5.shape:
+    units: hours
+    meaning: model parameter at 'ed.treat_release_los_hours.5.shape'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  ed.treat_release_los_hours.5.scale:
+    units: hours
+    meaning: model parameter at 'ed.treat_release_los_hours.5.scale'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  ed.lwbs_base_hazard_per_hour:
+    units: value
+    meaning: model parameter at 'ed.lwbs_base_hazard_per_hour'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  ed.lwbs_wait_scale_hours:
+    units: hours
+    meaning: model parameter at 'ed.lwbs_wait_scale_hours'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  ed.lwbs_check_minutes:
+    units: minutes
+    meaning: model parameter at 'ed.lwbs_check_minutes'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  ed.diversion_threshold_queue:
+    units: value
+    meaning: model parameter at 'ed.diversion_threshold_queue'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  ed.diversion_share:
+    units: fraction
+    meaning: model parameter at 'ed.diversion_share'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  adt.recorded_lag_minutes:
+    units: text
+    meaning: model parameter at 'adt.recorded_lag_minutes'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  inpatient.los_hours.icu.shape:
+    units: hours
+    meaning: model parameter at 'inpatient.los_hours.icu.shape'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  inpatient.los_hours.icu.scale:
+    units: hours
+    meaning: model parameter at 'inpatient.los_hours.icu.scale'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  inpatient.los_hours.stepdown.shape:
+    units: hours
+    meaning: model parameter at 'inpatient.los_hours.stepdown.shape'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  inpatient.los_hours.stepdown.scale:
+    units: hours
+    meaning: model parameter at 'inpatient.los_hours.stepdown.scale'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  inpatient.los_hours.medsurg.shape:
+    units: hours
+    meaning: model parameter at 'inpatient.los_hours.medsurg.shape'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  inpatient.los_hours.medsurg.scale:
+    units: hours
+    meaning: model parameter at 'inpatient.los_hours.medsurg.scale'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  inpatient.los_hours.telemetry.shape:
+    units: hours
+    meaning: model parameter at 'inpatient.los_hours.telemetry.shape'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  inpatient.los_hours.telemetry.scale:
+    units: hours
+    meaning: model parameter at 'inpatient.los_hours.telemetry.scale'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  inpatient.los_hours.periop.shape:
+    units: hours
+    meaning: model parameter at 'inpatient.los_hours.periop.shape'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  inpatient.los_hours.periop.scale:
+    units: hours
+    meaning: model parameter at 'inpatient.los_hours.periop.scale'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  inpatient.los_hours.ed.shape:
+    units: hours
+    meaning: model parameter at 'inpatient.los_hours.ed.shape'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  inpatient.los_hours.ed.scale:
+    units: hours
+    meaning: model parameter at 'inpatient.los_hours.ed.scale'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  inpatient.overflow_threshold_hours:
+    units: hours
+    meaning: model parameter at 'inpatient.overflow_threshold_hours'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  inpatient.icu_transfer_share:
+    units: fraction
+    meaning: model parameter at 'inpatient.icu_transfer_share'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  inpatient.icu_los_share:
+    units: fraction
+    meaning: model parameter at 'inpatient.icu_los_share'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  inpatient.transfer_cap_per_shift:
+    units: count
+    meaning: model parameter at 'inpatient.transfer_cap_per_shift'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  inpatient.order_to_depart_hours:
+    units: text
+    meaning: model parameter at 'inpatient.order_to_depart_hours'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  inpatient.disposition_mix.home:
+    units: value
+    meaning: model parameter at 'inpatient.disposition_mix.home'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  inpatient.disposition_mix.home_health:
+    units: value
+    meaning: model parameter at 'inpatient.disposition_mix.home_health'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  inpatient.disposition_mix.snf:
+    units: value
+    meaning: model parameter at 'inpatient.disposition_mix.snf'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  inpatient.disposition_mix.rehab:
+    units: value
+    meaning: model parameter at 'inpatient.disposition_mix.rehab'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  inpatient.disposition_mix.ama:
+    units: value
+    meaning: model parameter at 'inpatient.disposition_mix.ama'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  inpatient.disposition_mix.transfer_out:
+    units: value
+    meaning: model parameter at 'inpatient.disposition_mix.transfer_out'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  readmission.base_hazard_30d:
+    units: value
+    meaning: model parameter at 'readmission.base_hazard_30d'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  readmission.admit_probability:
+    units: fraction
+    meaning: model parameter at 'readmission.admit_probability'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  readmission.early_multiplier:
+    units: multiplier
+    meaning: model parameter at 'readmission.early_multiplier'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  readmission.lag_shape:
+    units: value
+    meaning: model parameter at 'readmission.lag_shape'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  readmission.lag_scale_days:
+    units: days
+    meaning: model parameter at 'readmission.lag_scale_days'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  readmission.dx_multipliers.sepsis:
+    units: multiplier
+    meaning: model parameter at 'readmission.dx_multipliers.sepsis'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  readmission.dx_multipliers.heart_failure:
+    units: multiplier
+    meaning: model parameter at 'readmission.dx_multipliers.heart_failure'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  readmission.dx_multipliers.copd:
+    units: multiplier
+    meaning: model parameter at 'readmission.dx_multipliers.copd'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  readmission.dx_multipliers.pneumonia:
+    units: multiplier
+    meaning: model parameter at 'readmission.dx_multipliers.pneumonia'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  readmission.dx_multipliers.fracture:
+    units: multiplier
+    meaning: model parameter at 'readmission.dx_multipliers.fracture'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  readmission.dx_multipliers.gi_bleed:
+    units: multiplier
+    meaning: model parameter at 'readmission.dx_multipliers.gi_bleed'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  readmission.dx_multipliers.stroke:
+    units: multiplier
+    meaning: model parameter at 'readmission.dx_multipliers.stroke'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  readmission.dx_multipliers.cardiac_arrhythmia:
+    units: multiplier
+    meaning: model parameter at 'readmission.dx_multipliers.cardiac_arrhythmia'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  readmission.dx_multipliers.dehydration:
+    units: multiplier
+    meaning: model parameter at 'readmission.dx_multipliers.dehydration'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  readmission.dx_multipliers.post_op_complication:
+    units: multiplier
+    meaning: model parameter at 'readmission.dx_multipliers.post_op_complication'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  readmission.disposition_multipliers.snf:
+    units: multiplier
+    meaning: model parameter at 'readmission.disposition_multipliers.snf'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  readmission.disposition_multipliers.rehab:
+    units: multiplier
+    meaning: model parameter at 'readmission.disposition_multipliers.rehab'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  readmission.disposition_multipliers.home_health:
+    units: multiplier
+    meaning: model parameter at 'readmission.disposition_multipliers.home_health'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  readmission.disposition_multipliers.home:
+    units: multiplier
+    meaning: model parameter at 'readmission.disposition_multipliers.home'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  readmission.disposition_multipliers.ama:
+    units: multiplier
+    meaning: model parameter at 'readmission.disposition_multipliers.ama'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  returning.revisit_share:
+    units: fraction
+    meaning: model parameter at 'returning.revisit_share'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  barriers.probability:
+    units: fraction
+    meaning: model parameter at 'barriers.probability'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  barriers.by_disposition.snf:
+    units: text
+    meaning: model parameter at 'barriers.by_disposition.snf'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  barriers.by_disposition.rehab:
+    units: text
+    meaning: model parameter at 'barriers.by_disposition.rehab'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  barriers.by_disposition.home_health:
+    units: text
+    meaning: model parameter at 'barriers.by_disposition.home_health'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  barriers.by_disposition.home:
+    units: text
+    meaning: model parameter at 'barriers.by_disposition.home'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  barriers.by_disposition.ama:
+    units: text
+    meaning: model parameter at 'barriers.by_disposition.ama'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  barriers.by_disposition.transfer_out:
+    units: text
+    meaning: model parameter at 'barriers.by_disposition.transfer_out'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  barriers.resolution_hours.snf_placement.shape:
+    units: hours
+    meaning: model parameter at 'barriers.resolution_hours.snf_placement.shape'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  barriers.resolution_hours.snf_placement.scale:
+    units: hours
+    meaning: model parameter at 'barriers.resolution_hours.snf_placement.scale'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  barriers.resolution_hours.home_health_setup.shape:
+    units: hours
+    meaning: model parameter at 'barriers.resolution_hours.home_health_setup.shape'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  barriers.resolution_hours.home_health_setup.scale:
+    units: hours
+    meaning: model parameter at 'barriers.resolution_hours.home_health_setup.scale'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  barriers.resolution_hours.transport.shape:
+    units: hours
+    meaning: model parameter at 'barriers.resolution_hours.transport.shape'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  barriers.resolution_hours.transport.scale:
+    units: hours
+    meaning: model parameter at 'barriers.resolution_hours.transport.scale'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  barriers.resolution_hours.med_rec.shape:
+    units: hours
+    meaning: model parameter at 'barriers.resolution_hours.med_rec.shape'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  barriers.resolution_hours.med_rec.scale:
+    units: hours
+    meaning: model parameter at 'barriers.resolution_hours.med_rec.scale'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  barriers.resolution_hours.family_meeting.shape:
+    units: hours
+    meaning: model parameter at 'barriers.resolution_hours.family_meeting.shape'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  barriers.resolution_hours.family_meeting.scale:
+    units: hours
+    meaning: model parameter at 'barriers.resolution_hours.family_meeting.scale'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  barriers.resolution_hours.insurance_auth.shape:
+    units: hours
+    meaning: model parameter at 'barriers.resolution_hours.insurance_auth.shape'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  barriers.resolution_hours.insurance_auth.scale:
+    units: hours
+    meaning: model parameter at 'barriers.resolution_hours.insurance_auth.scale'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  barriers.resolution_hours.pending_test.shape:
+    units: hours
+    meaning: model parameter at 'barriers.resolution_hours.pending_test.shape'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  barriers.resolution_hours.pending_test.scale:
+    units: hours
+    meaning: model parameter at 'barriers.resolution_hours.pending_test.scale'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  workforce.patients_per_rn.icu:
+    units: value
+    meaning: model parameter at 'workforce.patients_per_rn.icu'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  workforce.patients_per_rn.stepdown:
+    units: value
+    meaning: model parameter at 'workforce.patients_per_rn.stepdown'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  workforce.patients_per_rn.medsurg:
+    units: value
+    meaning: model parameter at 'workforce.patients_per_rn.medsurg'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  workforce.patients_per_rn.telemetry:
+    units: value
+    meaning: model parameter at 'workforce.patients_per_rn.telemetry'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  workforce.patients_per_rn.periop:
+    units: value
+    meaning: model parameter at 'workforce.patients_per_rn.periop'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  workforce.patients_per_rn.ed:
+    units: value
+    meaning: model parameter at 'workforce.patients_per_rn.ed'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  workforce.wage_rates.registered_nurse:
+    units: per-day probability
+    meaning: model parameter at 'workforce.wage_rates.registered_nurse'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  workforce.wage_rates.cna:
+    units: per-day probability
+    meaning: model parameter at 'workforce.wage_rates.cna'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  workforce.wage_rates.physician:
+    units: per-day probability
+    meaning: model parameter at 'workforce.wage_rates.physician'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  workforce.wage_rates.evs:
+    units: per-day probability
+    meaning: model parameter at 'workforce.wage_rates.evs'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  workforce.staffing_ratio_of_beds:
+    units: value
+    meaning: model parameter at 'workforce.staffing_ratio_of_beds'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  workforce.callout_probability:
+    units: fraction
+    meaning: model parameter at 'workforce.callout_probability'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  workforce.overtime.acceptance_probability:
+    units: fraction
+    meaning: model parameter at 'workforce.overtime.acceptance_probability'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  workforce.overtime.weekly_cap_hours:
+    units: hours
+    meaning: model parameter at 'workforce.overtime.weekly_cap_hours'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  workforce.overtime.multiplier:
+    units: multiplier
+    meaning: model parameter at 'workforce.overtime.multiplier'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  workforce.agency.availability:
+    units: value
+    meaning: model parameter at 'workforce.agency.availability'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  workforce.agency.premium_multiplier:
+    units: multiplier
+    meaning: model parameter at 'workforce.agency.premium_multiplier'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  workforce.evs_staff_per_facility:
+    units: value
+    meaning: model parameter at 'workforce.evs_staff_per_facility'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  workforce.publication_weeks_ahead:
+    units: weeks
+    meaning: model parameter at 'workforce.publication_weeks_ahead'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  workforce.weekend_shifts:
+    units: boolean
+    meaning: model parameter at 'workforce.weekend_shifts'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  evs.clean_minutes:
+    units: minutes
+    meaning: model parameter at 'evs.clean_minutes'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  evs.clean_minutes_isolation:
+    units: minutes
+    meaning: model parameter at 'evs.clean_minutes_isolation'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  electives.bookings_per_day:
+    units: count/day
+    meaning: model parameter at 'electives.bookings_per_day'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  electives.lead_days:
+    units: text
+    meaning: model parameter at 'electives.lead_days'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  electives.service_weights.HSRV_00000002:
+    units: value
+    meaning: model parameter at 'electives.service_weights.HSRV_00000002'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  electives.service_weights.HSRV_00000005:
+    units: value
+    meaning: model parameter at 'electives.service_weights.HSRV_00000005'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  electives.service_weights.HSRV_00000003:
+    units: value
+    meaning: model parameter at 'electives.service_weights.HSRV_00000003'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  electives.cancel_cutoff_hour:
+    units: value
+    meaning: model parameter at 'electives.cancel_cutoff_hour'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  electives.rebook_days:
+    units: text
+    meaning: model parameter at 'electives.rebook_days'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  electives.patient_cancel_rate:
+    units: per-day probability
+    meaning: model parameter at 'electives.patient_cancel_rate'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  charges.room_board_daily.icu:
+    units: value
+    meaning: model parameter at 'charges.room_board_daily.icu'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  charges.room_board_daily.stepdown:
+    units: value
+    meaning: model parameter at 'charges.room_board_daily.stepdown'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  charges.room_board_daily.medsurg:
+    units: value
+    meaning: model parameter at 'charges.room_board_daily.medsurg'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  charges.room_board_daily.telemetry:
+    units: value
+    meaning: model parameter at 'charges.room_board_daily.telemetry'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  charges.room_board_daily.ed:
+    units: value
+    meaning: model parameter at 'charges.room_board_daily.ed'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  charges.room_board_daily.periop:
+    units: value
+    meaning: model parameter at 'charges.room_board_daily.periop'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  charges.room_board_daily.isolation:
+    units: value
+    meaning: model parameter at 'charges.room_board_daily.isolation'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  charges.room_board_daily.surge:
+    units: value
+    meaning: model parameter at 'charges.room_board_daily.surge'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  charges.procedure_by_service.HSRV_00000002:
+    units: value
+    meaning: model parameter at 'charges.procedure_by_service.HSRV_00000002'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  charges.procedure_by_service.HSRV_00000005:
+    units: value
+    meaning: model parameter at 'charges.procedure_by_service.HSRV_00000005'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  charges.procedure_by_service.HSRV_00000003:
+    units: value
+    meaning: model parameter at 'charges.procedure_by_service.HSRV_00000003'
+    tag: simplified
+    provenance: null
+    rationale: placeholder entry; see docs/calibration.md
+  budget.monthly_labor_per_bed:
+    units: value
+    meaning: model parameter at 'budget.monthly_labor_per_bed'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+  budget.monthly_supplies_per_bed:
+    units: value
+    meaning: model parameter at 'budget.monthly_supplies_per_bed'
+    tag: hypothetical
+    provenance: null  # TODO(calibrate)
+    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
