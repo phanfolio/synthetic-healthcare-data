@@ -81,7 +81,46 @@ class SchedulingSimulation(Generator):
         for provider_slots in available_by_provider.values():
             provider_slots.sort(key=lambda s: s["slot_start"])
 
+        # Candidate indices (supersets of the eligible-provider set). They only
+        # prune the scan; every effective-date check still runs per slot below.
+        providers_by_state: dict[str, list[str]] = {}
+        providers_state_set: dict[str, set[str]] = {}
+        for pid, lics in licenses_by_provider.items():
+            for lic in lics:
+                s = lic["state"]
+                providers_state_set.setdefault(s, set()).add(pid)
+                ordered = providers_by_state.setdefault(s, [])
+                if pid not in ordered:
+                    ordered.append(pid)
+
+        providers_by_plan: dict[str, set[str]] = {}
+        for pid, nets in network_by_provider.items():
+            for n in nets:
+                providers_by_plan.setdefault(n["plan_id"], set()).add(pid)
+
+        visited = set(licenses_by_provider) & set(available_by_provider)
+        unlicensed_with_slots = {
+            s: bool(visited - providers_state_set.get(s, set()))
+            for s in set(patient_state.values()) | set(providers_state_set)
+        }
+
         provider_caps = {pid: self.config.provider_weekly_cap(pid) for pid in licenses_by_provider}
+
+        # Precompute effective-dated intervals (single license per provider-state,
+        # single network row per provider-plan) so the slot scan checks a date
+        # against an interval instead of re-running active_at per slot.
+        license_interval: dict[tuple[str, str], tuple] = {}
+        for pid, lics in licenses_by_provider.items():
+            for lic in lics:
+                license_interval[(pid, lic["state"])] = (
+                    lic["effective_date"],
+                    lic["expiration_date"],
+                )
+
+        network_interval: dict[tuple[str, str], tuple] = {}
+        for pid, nets in network_by_provider.items():
+            for n in nets:
+                network_interval[(pid, n["plan_id"])] = (n["effective_date"], n["termination_date"])
 
         pointer: dict[str, int] = {}
         weekly_booked: dict[tuple[str, int, int], int] = defaultdict(int)
@@ -125,13 +164,16 @@ class SchedulingSimulation(Generator):
                     state,
                     covs,
                     request_date,
-                    licenses_by_provider,
-                    network_by_provider,
                     available_by_provider,
+                    providers_by_state,
+                    providers_by_plan,
+                    unlicensed_with_slots,
                     pointer,
                     provider_caps,
                     weekly_booked,
                     released,
+                    license_interval,
+                    network_interval,
                 )
                 if slot is None:
                     request["plan_id"] = self._active_plan(covs, request_date)
@@ -212,13 +254,16 @@ class SchedulingSimulation(Generator):
         state: str,
         covs: list[dict],
         request_date,
-        licenses_by_provider: dict[str, list[dict]],
-        network_by_provider: dict[str, list[dict]],
         available_by_provider: dict[str, list[dict]],
+        providers_by_state: dict[str, list[str]],
+        providers_by_plan: dict[str, set[str]],
+        unlicensed_with_slots: dict[str, bool],
         pointer: dict[str, int],
         provider_caps: dict[str, int],
         weekly_booked: dict[tuple[str, int, int], int],
         released: set[str],
+        license_interval: dict[tuple[str, str], tuple],
+        network_interval: dict[tuple[str, str], tuple],
     ) -> tuple[dict | None, str | None, set[str]]:
         min_start = datetime.combine(
             request_date + timedelta(days=self.config.scheduling_lead_days),
@@ -226,45 +271,50 @@ class SchedulingSimulation(Generator):
             tzinfo=self.period.tz,
         )
         min_date = min_start.date()
-        plan_at_request = self._active_plan(covs, min_date)
+
+        # The generator emits a single coverage row per patient, and _find_slot
+        # is only called when coverage exists, so the plan is time-invariant.
+        cov = covs[0]
+        cov_eff = cov["effective_date"]
+        cov_term = cov["termination_date"]
+        cov_plan = cov["plan_id"]
+
+        plan_at_request = (
+            cov_plan
+            if cov_eff <= min_date and (cov_term is None or min_date <= cov_term)
+            else None
+        )
 
         reasons: set[str] = set()
         best: dict | None = None
         best_plan: str | None = None
 
-        for provider_id, lics in licenses_by_provider.items():
+        if unlicensed_with_slots.get(state, False):
+            reasons.add("not_licensed_in_state")
+
+        plan_pids = (
+            providers_by_plan.get(plan_at_request, set()) if plan_at_request is not None else None
+        )
+
+        for provider_id in providers_by_state.get(state, ()):
             lst = available_by_provider.get(provider_id, [])
             if not lst:
                 continue
 
-            # Coarse, request-dependent eligibility filters (necessary, not
-            # sufficient). These avoid scanning a provider that cannot be
-            # eligible on any future slot date.
-            lic_possible = any(
-                lic["state"] == state
-                and lic["expiration_date"] >= min_date
-                and lic["effective_date"] <= self.period.end
-                for lic in lics
-            )
-            if not lic_possible:
+            lic = license_interval.get((provider_id, state))
+            if lic is None or lic[1] < min_date or lic[0] > self.period.end:
                 reasons.add("not_licensed_in_state")
                 continue
 
+            net = network_interval.get((provider_id, cov_plan)) if cov_plan is not None else None
             if plan_at_request is not None:
-                net_possible = any(
-                    n["plan_id"] == plan_at_request
-                    and (n["termination_date"] is None or n["termination_date"] >= min_date)
-                    and n["effective_date"] <= self.period.end
-                    for n in network_by_provider.get(provider_id, [])
-                )
-                if not net_possible:
+                if provider_id not in plan_pids:
+                    reasons.add("not_in_network")
+                    continue
+                if net is None or (net[1] is not None and net[1] < min_date):
                     reasons.add("not_in_network")
                     continue
 
-            # Advance the persistent pointer only past slots that are globally
-            # unavailable (released, booked, or before the lead-time floor).
-            # Slots that fail a per-request constraint must not be skipped
-            # permanently: they may be valid for a later request.
             i = pointer.get(provider_id, 0)
             while i < len(lst) and (
                 lst[i]["slot_id"] in released
@@ -292,27 +342,32 @@ class SchedulingSimulation(Generator):
                     continue
                 on_date = s["slot_start"].date()
 
-                if not any(
-                    lic["state"] == state and active_at(lic, on_date, end_key="expiration_date")
-                    for lic in lics
-                ):
-                    reasons.add("not_licensed_in_state")
+                if on_date < lic[0]:
                     j += 1
                     continue
+                if on_date > lic[1]:
+                    reasons.add("not_licensed_in_state")
+                    break
 
-                plan_id = self._active_plan(covs, on_date)
-                if plan_id is None:
+                if on_date < cov_eff:
                     reasons.add("no_active_coverage")
                     j += 1
                     continue
+                if cov_term is not None and on_date > cov_term:
+                    reasons.add("no_active_coverage")
+                    break
 
-                if not any(
-                    n["plan_id"] == plan_id and active_at(n, on_date)
-                    for n in network_by_provider.get(provider_id, [])
-                ):
+                # Coverage is active here, so plan_id == cov_plan.
+                if net is None:
+                    reasons.add("not_in_network")
+                    break
+                if on_date < net[0]:
                     reasons.add("not_in_network")
                     j += 1
                     continue
+                if net[1] is not None and on_date > net[1]:
+                    reasons.add("not_in_network")
+                    break
 
                 if cap is not None:
                     year, week, _ = s["slot_start"].isocalendar()
@@ -330,7 +385,7 @@ class SchedulingSimulation(Generator):
             candidate = lst[j]
             if best is None or candidate["slot_start"] < best["slot_start"]:
                 best = candidate
-                best_plan = self._active_plan(covs, candidate["slot_start"].date())
+                best_plan = cov_plan
 
         return best, best_plan, reasons
 
