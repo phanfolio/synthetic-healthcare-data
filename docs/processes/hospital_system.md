@@ -1,6 +1,6 @@
 # Business processes — hospital system
 
-State machines from `projects/hospital_system/model/lifecycles.py` (ADR-008); handlers change status only through `ctx.transition`, and illegal transitions raise in ground truth.
+Each diagram shows the stages one kind of record moves through, such as a bed going from available to occupied to dirty to cleaning. An arrow is an allowed move. If the simulation ever tries a move that is not drawn here, the run stops with an error instead of producing impossible data.
 
 ## `bed` lifecycle
 

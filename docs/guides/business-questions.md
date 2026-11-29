@@ -1,0 +1,51 @@
+# Questions the data can answer
+
+The data was designed around the real questions an analytics team at each organization
+would ask. This page lists those questions, which tables answer them, and how we know the
+data can answer them.
+
+Every question has a ready-made SQL query in `validation/business_questions/`. The command
+`shd report` runs them over the delivered files, cleans the data the way
+[Reading the delivered files](../reference/landing-contract.md) describes, and writes the **measured
+result** (not an assertion) into `outputs/<project>/HANDOFF.md`. That report has two
+sections: "What the data supports" and "What the data does NOT support".
+
+## Behavioral telehealth
+
+| # | Question | Where the answer comes from | What counts as a pass |
+|---|---|---|---|
+| 1 | Where does demand outrun capacity, by state? | Published and booked slots by provider home state, against referrals per state | Booking rates differ noticeably between states |
+| 2 | Where do new patients drop out of sign-up? | Intake step events by step and referral source | Drop-out varies by step and source |
+| 3 | What delays getting an appointment? | Time from scheduling request to appointment, by state, plan, and service | Median waits differ |
+| 4 | How do licenses and insurance networks limit access? | The reasons a request found no provider, by state and plan | Non-zero and varying |
+| 5 | Which providers are under- or over-used? | Booked slots divided by published slots, per provider | A wide spread between providers |
+| 6 | What drives cancellations and no-shows? | Appointment events by how far ahead the visit was booked, and prior no-shows | Rates differ by lead time |
+| 7 | Does matching affect continuity of care? | Whether follow-ups see the same provider, by matching-policy version | Continuity differs by version |
+| 8 | Which plans and services have the most denials? | Claim events | **Not yet answerable** (see below) |
+| 9 | Which payers pay late or pay less? | Days to payment and paid amount versus allowed amount, by payer | Variation exists |
+| 10 | Can a matching algorithm be rebuilt from the data? | Every candidate provider and every offer for each decision | The inputs to each decision can be reconstructed |
+
+!!! warning "Question 8 is deferred"
+    Claims are delivered as a series of events without a link to the insurance plan, so
+    denials *by plan* cannot be measured yet. The overall first-pass denial rate is
+    available as a proxy. The full billing tables are on the
+    [limitations](../concepts/limitations.md) list. The query file states exactly what it needs.
+
+## Hospital system
+
+| # | Question | Where the answer comes from | What counts as a pass |
+|---|---|---|---|
+| 1 | Where are the throughput bottlenecks? | Hours patients board in the ED, by department and hour | Boarding happens and its peaks are identifiable |
+| 2 | When is capacity under pressure? | Capacity snapshots, occupancy per department per day | Some days run above 95% |
+| 3 | What will the 7 to 30 day volume be? | The daily arrival series, including seasonality | The series is complete, with no truncation |
+| 4 | How does demand compare with staffing? | Shifts that run over capacity, against callouts | The two are correlated |
+| 5 | What causes prolonged stays? | The long tail of length of stay, against discharge-barrier types | An association exists |
+| 6 | Where do discharge and transfer delays come from? | Time to resolve each barrier, and transfer waits | Delays are measurable |
+| 7 | How uneven is facility use? | Occupancy by facility | At least a 10-point spread |
+| 8 | What are the readmission rates? | The 30-day rate, by department | Within a realistic band, and varies by department |
+| 9 | What does inefficiency cost? | Overtime and agency cost against over-capacity shifts | They rise together |
+| 10 | What inputs does a staffed-bed allocation model need? | Staffing requirements, qualifications, the float pool, and budgets | Present for every unit |
+| 11 | Are the metrics governed consistently? | Whether keys resolve across all source systems | 100% of keys resolve in the clean data |
+
+See [How realistic is it?](../concepts/calibration.md) for how close the numbers are to real-world
+ranges. Not every measured result sits inside its target band, and the report says so.

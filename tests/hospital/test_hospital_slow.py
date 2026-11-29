@@ -41,7 +41,7 @@ def test_full_config_bands_over_a_year(tmp_path: Path) -> None:
     """M3-11 AC: all §6.H.4 bands pass on a 365-day full-config run.
 
     Two bands are pinned tensions rather than in-band targets (see
-    docs/calibration.md, "Final bootstrap verification"): occupancy_inpatient
+    docs/concepts/calibration.md, "Final bootstrap verification"): occupancy_inpatient
     sits marginally above the 0.90 top and boarding_median is zero-inflated
     at that occupancy. Raising arrivals back into the boarding band
     re-saturates the ED and drops readmission conversion, LWBS and
@@ -113,7 +113,7 @@ def test_staffing_sweep_monotonic_with_bounded_p99(tmp_path: Path) -> None:
     # (measured 227-259 h at every level, x0.88 rates, Jan-Feb window)
     # instead of exploding with the cut. The tail's absolute level is
     # winter saturation with no boarding-abandonment mechanism in the
-    # model (documented in docs/calibration.md), so the bound is pinned
+    # model (documented in docs/concepts/calibration.md), so the bound is pinned
     # to the measured level rather than an aspirational 48 h, and the
     # cut's marginal effect is asserted small (PLAN N-3).
     assert max(p99s) < 300.0, p99s

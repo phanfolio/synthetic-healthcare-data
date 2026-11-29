@@ -39,7 +39,7 @@ Baseline before any work: `uv run pytest -q` → `154 passed, 1 warning in 10.68
 | M0-3 | No duplicated helper bodies across projects (grep test) | **pass** | `tests/test_m0_hygiene.py::test_no_duplicated_pipeline_helpers_in_projects`; helpers moved to `common/exporters/frames.py`, `common/config/identity.py` |
 | M0-4 | Empty and non-empty defect-manifest runs write identical column sets and types | **pass** | `tests/test_m0_hygiene.py::test_defect_manifest_schema_identical_empty_and_populated`; fixed schema in `common/exporters/frames.py::DEFECT_MANIFEST_SCHEMA`, extras folded into `details` JSON |
 | M0-5 | Unknown scenario kind raises `ValidationError` (test) | **pass** | `test_hospital_unknown_scenario_kind_raises`, `test_telehealth_unknown_scenario_kind_raises`, plus project-config-level rejection tests |
-| M0-6 | Baseline benchmark numbers recorded | **pass** | `docs/benchmarks.md` §Before (measured 2026-11-28, Apple M1) |
+| M0-6 | Baseline benchmark numbers recorded | **pass** | `docs/plans/benchmark-log.md` §Before (measured 2026-11-28, Apple M1) |
 | M0-7 | `docs/plans/execution-log.md`, `docs/plans/test-migration.md`, `docs/adr/0001…0014` exist | **pass** | this file; `docs/adr/` contains 14 ADR files |
 
 ### Decisions made (plan silent)
@@ -72,7 +72,7 @@ test now parses `details`. See `docs/plans/test-migration.md` row T-1.
   (`2024-03-10 02:37 America/New_York`, spring-forward) in an *undeclared*
   `appointment_slot.released_at` column; `to_df`'s DST-gap normalization only
   covers catalog-declared columns, so Polars rejects the frame at 400/40k.
-  Recorded in `docs/benchmarks.md` rather than fixed: M4 replaces this code
+  Recorded in `docs/plans/benchmark-log.md` rather than fixed: M4 replaces this code
   path. The probe command and exact traceback line are reproducible with
   `scripts/bench.py --suite before`.
 - **`scripts/profiler.py`** (untracked) appeared mid-run and is under active
@@ -90,7 +90,7 @@ measured the legacy telehealth scheduler at **4.25× per doubling**
 (`generate` 19.9 s → 84.4 s → 341.6 s across 100/10k → 400/40k) with 97.5% of
 time in `SchedulingSimulation._find_slot`; hospital ADT, validation, export
 and defect injection verified fine (< 5% combined). Recorded in
-`docs/benchmarks.md` as "before" evidence. Its fix directions are folded
+`docs/plans/benchmark-log.md` as "before" evidence. Its fix directions are folded
 into **M4-4** as binding design constraints for the engine port: indexed
 per-provider availability seeked by instant (no O(patients × providers)
 scans), slot dates cached once at creation, per-request rejection counts
@@ -222,7 +222,7 @@ deletes it.
 - `uv run pytest tests/hospital/ -q` → `20 passed in 10.36s` (fast tier on
   `tests/fixtures/hospital_small.yaml`)
 - `uv run python scripts/calibrate_hospital.py --days 60 --rounds N` — 11
-  bounded iterations recorded verbatim in `docs/calibration.md`; final
+  bounded iterations recorded verbatim in `docs/plans/calibration-log.md`; final
   60-day verification: 7 of 10 bands in-band (occupancy 0.885, ICU 0.874,
   boarding 2.69 h, MRD 7.07 h, turnover 1.04 h, ALOS 5.17 d; LWBS 6.8% and
   elective-cancel 0% out, readmission censored at 60 d)
@@ -243,7 +243,7 @@ deletes it.
 | M3-8 | Electives booked ahead (known ≥ 7 days), no-bed cancellation, rebooking | **pass (with residual)** | `elective_case` booked 7-45 days ahead, rebook window 7-21 d; forecast-lead check passes on the bootstrap; no-bed cancellation measured 0% at the 60-day window (band 0.5-5% — winter-peak dependent, logged) |
 | M3-9 | Scenarios with directional tests; staffing sweep monotonic + bounded p99 | **pass (fast tier); slow sweep written** | `test_seasonal_surge_raises_occupancy`, `test_staffing_capacity_reduction_lowers_staffed_beds`; `test_staffing_sweep_monotonic_with_bounded_p99` (@slow) |
 | M3-10 | Finance: staffing_cost ties exactly to attendance hours × rates | **pass** | `test_staffing_cost_ties_to_attendance_exactly` (regular + 1.5× OT + 1.8× agency, to the cent); `test_encounter_charges_present` |
-| M3-11 | Calibration script + calibrated.yaml; bands on a 365-day run | **part pass** | `scripts/calibrate_hospital.py` + `config/calibrated.yaml` + `docs/calibration.md` (11 iterations, all measured values verbatim); 60-day verification 7/10 bands in-band; 365-day band run in the @slow suite — recorded as a deviation: 60-day bands reached bounded-iteration limit with the LWBS/elective-cancel occupancy tension documented |
+| M3-11 | Calibration script + calibrated.yaml; bands on a 365-day run | **part pass** | `scripts/calibrate_hospital.py` + `config/calibrated.yaml` + `docs/plans/calibration-log.md` (11 iterations, all measured values verbatim); 60-day verification 7/10 bands in-band; 365-day band run in the @slow suite — recorded as a deviation: 60-day bands reached bounded-iteration limit with the LWBS/elective-cancel occupancy tension documented |
 
 ### Decisions made (plan silent)
 
@@ -279,7 +279,7 @@ deletes it.
 - 46-day full-config smoke: `46 days in 66.0s`, 236k routing candidates,
   4,434 appointments booked, rebuild idempotent (`rebuild days: 8`)
 - `uv run python scripts/calibrate_telehealth.py --days 45 --rounds 5` —
-  iterations recorded in `docs/calibration.md`; the first pass exposed a
+  iterations recorded in `docs/plans/calibration-log.md`; the first pass exposed a
   slot-image bug (below), fixed before any rate conclusion
 
 ### AC table
@@ -295,7 +295,7 @@ deletes it.
 | M4-7 | Revenue cycle; claim balance reconciliation | **pass (events)** — **corrected 2026-11-29: this was a silent scope trim.** The plan's M4-7 requires claim/claim_line entity tables and patient statement/payment/refund rows with cent-level reconciliation; only the event stream (claim_event, remittance, remittance_line, write_off) was delivered. Deferred with owner sign-off (2026-11-29): the Talkiatry application was withdrawn; see M8 MUST-debt. | claim_event lifecycle: submitted → adjudicated → paid/denied → corrected → resubmitted-pay / write-off, all transitions time-gated within the day window; weekly per-payer remits with CARC-coded lines; `test_claim_lifecycle_and_balance`, `test_remits_batched_with_lines` |
 | M4-8 | Scenario directional tests | **pass** | `test_demand_surge_grows_waitlist`, `test_routing_policy_change_switches_version` (v1→v2), `test_license_lapse_creates_not_licensed_reasons` |
 | M4-9 | Marketing (S, D-8) | **deferred (SHOULD)** | catalogued `planned`; referral.campaign_id FK exists; attribution joins unresolved (not built) |
-| M4-10 | Calibration script and bands §6.T.4 | **part pass** | `scripts/calibrate_telehealth.py` + `docs/calibration.md`; no-show 0.17-0.21 and cancel 0.12-0.14 measured in-band; utilization measure fixed (slot book/release images, §9.3 invariant repair); panel size solved by the script loop |
+| M4-10 | Calibration script and bands §6.T.4 | **part pass** | `scripts/calibrate_telehealth.py` + `docs/plans/calibration-log.md`; no-show 0.17-0.21 and cancel 0.12-0.14 measured in-band; utilization measure fixed (slot book/release images, §9.3 invariant repair); panel size solved by the script loop |
 
 ### Decisions made (plan silent)
 
@@ -481,14 +481,14 @@ in the SQL header).
   telehealth/q08_denials_by_plan.sql` documents what it needs.
 - **§9.6 bootstrap and scaling budgets missed** (hospital 36:56 vs ≤ 10 min;
   BT ≈ 23 min effective vs ≤ 5; scaling 3.25×/3.76× per doubling vs ≤ 2.5×):
-  recorded in `docs/benchmarks.md` with root-cause notes; the daily-advance
+  recorded in `docs/plans/benchmark-log.md` with root-cause notes; the daily-advance
   and per-checkpoint budgets are met, and profiling is the owner's lane
   (`scripts/profiler.py`, untouched per instruction).
 - **Hospital band tensions (documented, not over-tuned):** occupancy 0.9138
   (0.014 over the top) and median boarding 0.0 h across mixed seasons — one
   knob, not two: re-saturating the ED to board more pushes LWBS up and
   readmission conversion back out of band (the pre-fix failure mode).
-  `docs/calibration.md` carries the full table.
+  `docs/plans/calibration-log.md` carries the full table.
 - **The first-try rebuild proof for BT required one extra bootstrap:** the
   checkpoint-order bug was found BY the proof (that is the proof working);
   the final BT run is the third restart of that project's state, each wipe
@@ -510,13 +510,13 @@ in the SQL header).
 
 ### Benchmarks (before/after)
 
-See `docs/benchmarks.md` for both tables verbatim. Headline: legacy
+See `docs/plans/benchmark-log.md` for both tables verbatim. Headline: legacy
 scheduler 3.46×-per-doubling and crashing at 400/40k → engine completes
 400/40k deterministically at 3.25×/3.76× (misses the 2.5× budget,
 recorded as a deviation); daily advances 0.45-5.2 s (budget ≤ 10 s, met);
 no-op resume sub-second; bootstrap budgets missed as recorded above.
 
-### Calibration outcomes (verbatim tables in `docs/calibration.md`)
+### Calibration outcomes (verbatim tables in `docs/plans/calibration-log.md`)
 
 - Hospital: **7 of 9 bands in** (readmission 0.1386, LWBS 0.0213,
   elective-cancel 0.0272 all repaired into band this session; occupancy
@@ -547,5 +547,5 @@ no-op resume sub-second; bootstrap budgets missed as recorded above.
   flags; the catalog identity after the status correction is already
   recorded in the current checkpoint.
 - Bootstrap/scaling optimization, if wanted: root-cause notes are in
-  `docs/benchmarks.md`; `scripts/profiler.py` + `outputs/profiles/` are
+  `docs/plans/benchmark-log.md`; `scripts/profiler.py` + `outputs/profiles/` are
   the owner's lane and were not touched.

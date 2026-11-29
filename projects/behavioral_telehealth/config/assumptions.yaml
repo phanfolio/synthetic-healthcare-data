@@ -8,232 +8,232 @@ assumptions:
     meaning: model parameter at 'home_timezone'
     tag: simplified
     provenance: null
-    rationale: placeholder entry; see docs/calibration.md
+    rationale: placeholder entry; see docs/concepts/calibration.md
   demographics.locale:
     units: text
     meaning: model parameter at 'demographics.locale'
     tag: simplified
     provenance: null
-    rationale: placeholder entry; see docs/calibration.md
+    rationale: placeholder entry; see docs/concepts/calibration.md
   demographics.sex.M:
     units: value
     meaning: model parameter at 'demographics.sex.M'
     tag: simplified
     provenance: null
-    rationale: placeholder entry; see docs/calibration.md
+    rationale: placeholder entry; see docs/concepts/calibration.md
   demographics.sex.F:
     units: value
     meaning: model parameter at 'demographics.sex.F'
     tag: simplified
     provenance: null
-    rationale: placeholder entry; see docs/calibration.md
+    rationale: placeholder entry; see docs/concepts/calibration.md
   demographics.race.White:
     units: value
     meaning: model parameter at 'demographics.race.White'
     tag: simplified
     provenance: null
-    rationale: placeholder entry; see docs/calibration.md
+    rationale: placeholder entry; see docs/concepts/calibration.md
   demographics.race.Black:
     units: value
     meaning: model parameter at 'demographics.race.Black'
     tag: simplified
     provenance: null
-    rationale: placeholder entry; see docs/calibration.md
+    rationale: placeholder entry; see docs/concepts/calibration.md
   demographics.race.Hispanic:
     units: value
     meaning: model parameter at 'demographics.race.Hispanic'
     tag: simplified
     provenance: null
-    rationale: placeholder entry; see docs/calibration.md
+    rationale: placeholder entry; see docs/concepts/calibration.md
   demographics.race.Asian:
     units: value
     meaning: model parameter at 'demographics.race.Asian'
     tag: simplified
     provenance: null
-    rationale: placeholder entry; see docs/calibration.md
+    rationale: placeholder entry; see docs/concepts/calibration.md
   demographics.race.Other:
     units: value
     meaning: model parameter at 'demographics.race.Other'
     tag: simplified
     provenance: null
-    rationale: placeholder entry; see docs/calibration.md
+    rationale: placeholder entry; see docs/concepts/calibration.md
   demographics.age_groups:
     units: text
     meaning: model parameter at 'demographics.age_groups'
     tag: simplified
     provenance: null
-    rationale: placeholder entry; see docs/calibration.md
+    rationale: placeholder entry; see docs/concepts/calibration.md
   states:
     units: text
     meaning: model parameter at 'states'
     tag: simplified
     provenance: null
-    rationale: placeholder entry; see docs/calibration.md
+    rationale: placeholder entry; see docs/concepts/calibration.md
   providers.count:
     units: count
     meaning: model parameter at 'providers.count'
     tag: hypothetical
     provenance: null  # TODO(calibrate)
-    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+    rationale: placeholder entry; see docs/concepts/calibration.md  # TODO(calibrate)
   providers.min_weekly:
     units: value
     meaning: model parameter at 'providers.min_weekly'
     tag: hypothetical
     provenance: null  # TODO(calibrate)
-    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+    rationale: placeholder entry; see docs/concepts/calibration.md  # TODO(calibrate)
   providers.max_weekly:
     units: value
     meaning: model parameter at 'providers.max_weekly'
     tag: hypothetical
     provenance: null  # TODO(calibrate)
-    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+    rationale: placeholder entry; see docs/concepts/calibration.md  # TODO(calibrate)
   providers.panel_cap:
     units: count
     meaning: model parameter at 'providers.panel_cap'
     tag: hypothetical
     provenance: null  # TODO(calibrate)
-    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+    rationale: placeholder entry; see docs/concepts/calibration.md  # TODO(calibrate)
   demand.referrals_per_day.NY:
     units: count/day
     meaning: model parameter at 'demand.referrals_per_day.NY'
     tag: hypothetical
     provenance: null  # TODO(calibrate)
-    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+    rationale: placeholder entry; see docs/concepts/calibration.md  # TODO(calibrate)
   demand.referrals_per_day.CA:
     units: count/day
     meaning: model parameter at 'demand.referrals_per_day.CA'
     tag: hypothetical
     provenance: null  # TODO(calibrate)
-    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+    rationale: placeholder entry; see docs/concepts/calibration.md  # TODO(calibrate)
   demand.referrals_per_day.TX:
     units: count/day
     meaning: model parameter at 'demand.referrals_per_day.TX'
     tag: hypothetical
     provenance: null  # TODO(calibrate)
-    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+    rationale: placeholder entry; see docs/concepts/calibration.md  # TODO(calibrate)
   demand.referrals_per_day.FL:
     units: count/day
     meaning: model parameter at 'demand.referrals_per_day.FL'
     tag: hypothetical
     provenance: null  # TODO(calibrate)
-    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+    rationale: placeholder entry; see docs/concepts/calibration.md  # TODO(calibrate)
   demand.referrals_per_day.IL:
     units: count/day
     meaning: model parameter at 'demand.referrals_per_day.IL'
     tag: hypothetical
     provenance: null  # TODO(calibrate)
-    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+    rationale: placeholder entry; see docs/concepts/calibration.md  # TODO(calibrate)
   demand.initial_panel_size:
     units: count
     meaning: model parameter at 'demand.initial_panel_size'
     tag: hypothetical
     provenance: null  # TODO(calibrate)
-    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+    rationale: placeholder entry; see docs/concepts/calibration.md  # TODO(calibrate)
   demand.monthly_factors:
     units: text
     meaning: model parameter at 'demand.monthly_factors'
     tag: hypothetical
     provenance: null  # TODO(calibrate)
-    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+    rationale: placeholder entry; see docs/concepts/calibration.md  # TODO(calibrate)
   demand.weekday_factors:
     units: text
     meaning: model parameter at 'demand.weekday_factors'
     tag: hypothetical
     provenance: null  # TODO(calibrate)
-    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+    rationale: placeholder entry; see docs/concepts/calibration.md  # TODO(calibrate)
   intake.abandonment_by_step.demographics:
     units: value
     meaning: model parameter at 'intake.abandonment_by_step.demographics'
     tag: simplified
     provenance: null
-    rationale: placeholder entry; see docs/calibration.md
+    rationale: placeholder entry; see docs/concepts/calibration.md
   intake.abandonment_by_step.insurance:
     units: value
     meaning: model parameter at 'intake.abandonment_by_step.insurance'
     tag: simplified
     provenance: null
-    rationale: placeholder entry; see docs/calibration.md
+    rationale: placeholder entry; see docs/concepts/calibration.md
   intake.abandonment_by_step.clinical:
     units: value
     meaning: model parameter at 'intake.abandonment_by_step.clinical'
     tag: simplified
     provenance: null
-    rationale: placeholder entry; see docs/calibration.md
+    rationale: placeholder entry; see docs/concepts/calibration.md
   intake.abandonment_by_step.scheduling:
     units: value
     meaning: model parameter at 'intake.abandonment_by_step.scheduling'
     tag: simplified
     provenance: null
-    rationale: placeholder entry; see docs/calibration.md
+    rationale: placeholder entry; see docs/concepts/calibration.md
   intake.abandonment_source_boost:
     units: value
     meaning: model parameter at 'intake.abandonment_source_boost'
     tag: simplified
     provenance: null
-    rationale: placeholder entry; see docs/calibration.md
+    rationale: placeholder entry; see docs/concepts/calibration.md
   eligibility.error_timeout_rate:
     units: per-day probability
     meaning: model parameter at 'eligibility.error_timeout_rate'
     tag: hypothetical
     provenance: null  # TODO(calibrate)
-    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+    rationale: placeholder entry; see docs/concepts/calibration.md  # TODO(calibrate)
   eligibility.copay_default:
     units: value
     meaning: model parameter at 'eligibility.copay_default'
     tag: hypothetical
     provenance: null  # TODO(calibrate)
-    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+    rationale: placeholder entry; see docs/concepts/calibration.md  # TODO(calibrate)
   scheduling.rolling_horizon_days:
     units: days
     meaning: model parameter at 'scheduling.rolling_horizon_days'
     tag: hypothetical
     provenance: null  # TODO(calibrate)
-    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+    rationale: placeholder entry; see docs/concepts/calibration.md  # TODO(calibrate)
   scheduling.request_timeout_days:
     units: days
     meaning: model parameter at 'scheduling.request_timeout_days'
     tag: hypothetical
     provenance: null  # TODO(calibrate)
-    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+    rationale: placeholder entry; see docs/concepts/calibration.md  # TODO(calibrate)
   attendance.cancel_rate:
     units: per-day probability
     meaning: model parameter at 'attendance.cancel_rate'
     tag: hypothetical
     provenance: null  # TODO(calibrate)
-    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+    rationale: placeholder entry; see docs/concepts/calibration.md  # TODO(calibrate)
   attendance.reengage_rate:
     units: per-day probability
     meaning: model parameter at 'attendance.reengage_rate'
     tag: hypothetical
     provenance: null  # TODO(calibrate)
-    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+    rationale: placeholder entry; see docs/concepts/calibration.md  # TODO(calibrate)
   outreach.failure_rate:
     units: per-day probability
     meaning: model parameter at 'outreach.failure_rate'
     tag: hypothetical
     provenance: null  # TODO(calibrate)
-    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+    rationale: placeholder entry; see docs/concepts/calibration.md  # TODO(calibrate)
   fees.medication_management:
     units: value
     meaning: model parameter at 'fees.medication_management'
     tag: hypothetical
     provenance: null  # TODO(calibrate)
-    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+    rationale: placeholder entry; see docs/concepts/calibration.md  # TODO(calibrate)
   fees.therapy:
     units: value
     meaning: model parameter at 'fees.therapy'
     tag: hypothetical
     provenance: null  # TODO(calibrate)
-    rationale: placeholder entry; see docs/calibration.md  # TODO(calibrate)
+    rationale: placeholder entry; see docs/concepts/calibration.md  # TODO(calibrate)
   followups.med_management_weeks:
     units: weeks
     meaning: model parameter at 'followups.med_management_weeks'
     tag: simplified
     provenance: null
-    rationale: placeholder entry; see docs/calibration.md
+    rationale: placeholder entry; see docs/concepts/calibration.md
   followups.therapy_weeks:
     units: weeks
     meaning: model parameter at 'followups.therapy_weeks'
     tag: simplified
     provenance: null
-    rationale: placeholder entry; see docs/calibration.md
+    rationale: placeholder entry; see docs/concepts/calibration.md

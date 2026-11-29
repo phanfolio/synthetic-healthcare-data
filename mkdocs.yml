@@ -1,79 +1,128 @@
+# Docs site: published on GitHub Pages.
+# Local preview:  uv run --extra docs mkdocs serve
+# Strict build:   uv run --extra docs mkdocs build --strict
 site_name: Synthetic Healthcare Data
 site_description: >-
-  Live-forward, day-stepped synthetic healthcare data generation: two
-  fictional organizations, deterministic under a seed, delivered as dated
-  batches with a landing contract, injected defects and full verification.
+  Realistic, made-up healthcare data, built to be a little messy on purpose: two fictional
+  organizations simulated one day at a time and delivered as dated files with logged flaws.
 repo_url: https://github.com/phanfolio/synthetic-healthcare-data
-repo_name: phanfolio/synthetic-healthcare-data
+repo_name: synthetic-healthcare-data
 site_url: https://phanfolio.github.io/synthetic-healthcare-data/
+edit_uri: edit/main/docs/
 docs_dir: docs
-
-nav:
-  - Home: index.md
-  - Architecture: architecture.md
-  - Landing contract: landing-contract.md
-  - Time model: time-model.md
-  - Defects: defects.md
-  - Validation: validation.md
-  - Calibration: calibration.md
-  - Benchmarks: benchmarks.md
-  - Business questions: business-questions.md
-  - Configuration: configuration.md
-  - Operations: operations.md
-  - Limitations: limitations.md
-  - Source registry: source-registry.md
-  - Data dictionary:
-      - Hospital system: data-dictionary/hospital_system.md
-      - Behavioral telehealth: data-dictionary/behavioral_telehealth.md
-  - ERDs:
-      - Hospital system: erd/hospital_system.md
-      - Behavioral telehealth: erd/behavioral_telehealth.md
-  - Assumptions:
-      - Hospital system: assumptions/hospital_system.md
-      - Behavioral telehealth: assumptions/behavioral_telehealth.md
-  - Examples:
-      - Hospital system: examples/hospital_system.md
-      - Behavioral telehealth: examples/behavioral_telehealth.md
-  - Processes:
-      - Hospital system: processes/hospital_system.md
-      - Behavioral telehealth: processes/behavioral_telehealth.md
-  - Plans:
-      - Original SPEC: plans/original-project-spec.md
-      - Execution plan: plans/live-forward-engine-execution-plan.md
-      - Execution log: plans/execution-log.md
-      - Test migration: plans/test-migration.md
-  - ADRs:
-      - ADR-001 Day-stepped engine: adr/0001-day-stepped-engine.md
-      - ADR-002 Event kernel: adr/0002-event-kernel.md
-      - ADR-003 Keyed randomness: adr/0003-keyed-randomness.md
-      - ADR-004 Persisted state: adr/0004-persisted-state.md
-      - ADR-005 Time model: adr/0005-time-model.md
-      - ADR-006 Landing contract: adr/0006-landing-contract.md
-      - ADR-007 Ground truth + latent: adr/0007-ground-truth-latent.md
-      - ADR-008 Lifecycle state machines: adr/0008-lifecycle-state-machines.md
-      - ADR-009 Identifier conventions: adr/0009-identifier-conventions.md
-      - ADR-010 Catalog as single source: adr/0010-catalog-single-source.md
-      - ADR-011 Run config and CLI: adr/0011-run-config-and-cli.md
-      - ADR-012 Defects per batch: adr/0012-defects-per-batch.md
-      - ADR-013 Synthea backstory: adr/0013-synthea-backstory.md
-      - ADR-014 Calibration registry: adr/0014-calibration-registry.md
 
 theme:
   name: material
-  palette:
-    primary: teal
-    accent: teal
   features:
-    - content.code.copy
     - navigation.sections
     - navigation.top
+    - navigation.footer
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.action.edit
+    - toc.follow
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: teal
+      accent: indigo
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: teal
+      accent: indigo
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+  icon:
+    repo: fontawesome/brands/github
 
 markdown_extensions:
   - admonition
+  - attr_list
+  - tables
+  - toc:
+      permalink: true
   - pymdownx.details
   - pymdownx.superfences:
       custom_fences:
         - name: mermaid
           class: mermaid
           format: !!python/name:pymdownx.superfences.fence_code_format
-  - tables
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+
+# With --strict, any of these warnings fails the build.
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn
+
+nav:
+  - Home: index.md
+  - Getting started:
+      - Quick start: getting-started/quick-start.md
+      - Setup: getting-started/setup.md
+  - Guides:
+      - Loading the data: guides/loading-the-data.md
+      - Questions the data can answer: guides/business-questions.md
+      - Running it every day: guides/running-daily.md
+      - Troubleshooting: guides/troubleshooting.md
+  - Concepts:
+      - How it works: concepts/how-it-works.md
+      - Dates, times, and time zones: concepts/time-model.md
+      - Deliberate flaws: concepts/defects.md
+      - How the data is checked: concepts/validation.md
+      - How realistic is it?: concepts/calibration.md
+      - What it is and is not: concepts/limitations.md
+  - Reference:
+      - Configuration: reference/configuration.md
+      - CLI: reference/cli.md
+      - Landing contract: reference/landing-contract.md
+      - Benchmarks: reference/benchmarks.md
+      - Glossary: reference/glossary.md
+      - Data sources: source-registry.md
+      - Data dictionary:
+          - Hospital system: data-dictionary/hospital_system.md
+          - Behavioral telehealth: data-dictionary/behavioral_telehealth.md
+      - Entity diagrams:
+          - Hospital system: erd/hospital_system.md
+          - Behavioral telehealth: erd/behavioral_telehealth.md
+      - Business processes:
+          - Hospital system: processes/hospital_system.md
+          - Behavioral telehealth: processes/behavioral_telehealth.md
+      - Assumptions:
+          - Hospital system: assumptions/hospital_system.md
+          - Behavioral telehealth: assumptions/behavioral_telehealth.md
+      - Example records:
+          - Hospital system: examples/hospital_system.md
+          - Behavioral telehealth: examples/behavioral_telehealth.md
+  - Development:
+      - Testing: development/testing.md
+      - Design decisions:
+          - ADR-001 Day-stepped engine: adr/0001-day-stepped-engine.md
+          - ADR-002 Event kernel: adr/0002-event-kernel.md
+          - ADR-003 Keyed randomness: adr/0003-keyed-randomness.md
+          - ADR-004 Persisted state: adr/0004-persisted-state.md
+          - ADR-005 Time model: adr/0005-time-model.md
+          - ADR-006 Landing contract: adr/0006-landing-contract.md
+          - ADR-007 Ground truth + latent: adr/0007-ground-truth-latent.md
+          - ADR-008 Lifecycle state machines: adr/0008-lifecycle-state-machines.md
+          - ADR-009 Identifier conventions: adr/0009-identifier-conventions.md
+          - ADR-010 Catalog as single source: adr/0010-catalog-single-source.md
+          - ADR-011 Run config and CLI: adr/0011-run-config-and-cli.md
+          - ADR-012 Defects per batch: adr/0012-defects-per-batch.md
+          - ADR-013 Synthea backstory: adr/0013-synthea-backstory.md
+          - ADR-014 Calibration registry: adr/0014-calibration-registry.md
+      - Project history:
+          - Original SPEC: plans/original-project-spec.md
+          - Execution plan: plans/live-forward-engine-execution-plan.md
+          - Execution log: plans/execution-log.md
+          - Test migration: plans/test-migration.md
+          - Calibration log: plans/calibration-log.md
+          - Benchmark log: plans/benchmark-log.md
