@@ -58,4 +58,11 @@ def _intakes(config, period):
     from projects.behavioral_telehealth.generators.patient import PatientGenerator
 
     rng = RNGManager(1)
-    return PatientGenerator(rng.stream("patient"), config, period, seed=1).intakes()
+    return PatientGenerator(
+        config,
+        period,
+        rng.derive_seed("patient"),
+        rng.stream("patient.profile"),
+        rng.stream("patient.coverage"),
+        rng.stream("patient.intake"),
+    ).intakes()

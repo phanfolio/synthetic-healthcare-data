@@ -51,6 +51,39 @@ no_show_rate: 0.15
 cancellation_rate: 0.15
 scheduling_lead_days: 1
 
+# Population / coverage assumptions.
+coverage_rate: 0.9
+coverage_start_offset_days: 90
+coverage_late_start_rate: 0.10
+coverage_termination_rate: 0.15
+intake_abandonment_rate: 0.25
+intake_completion_lag_max_days: 13
+
+# Provider / license / network assumptions.
+network_participation_rate: 0.7
+network_effective_offset_days: 180
+network_late_start_rate: 0.10
+network_termination_rate: 0.15
+min_licenses_per_provider: 1
+license_start_offset_max_days: 729
+min_license_term_days: 365
+max_license_term_days: 1095
+min_weekly_appointments: 15
+max_weekly_appointments: 40
+
+# Schedule assumptions.
+min_working_days: 4
+max_working_days: 5
+workday_start_hour_min: 8
+workday_start_hour_max: 9
+workday_end_hour_min: 16
+workday_end_hour_max: 18
+min_time_off_blocks: 0
+max_time_off_blocks: 2
+min_time_off_days: 1
+max_time_off_days: 7
+time_off_latest_start_offset_days: 10
+
 # Hypothetical service codes and charges — NOT commercial reimbursement rates.
 service_codes:
   Psychiatric Evaluation: "90792"
@@ -70,6 +103,18 @@ denial_reasons:
   - Duplicate claim
 claim_denial_rate: 0.10
 resubmission_rate: 0.5
+
+# Reimbursement and denial assumptions.
+allowed_amount_fraction: 0.8
+patient_responsibility_fraction: 0.2
+# Denial rates keyed by "<payer>:<plan>" then service; falls back to
+# claim_denial_rate when a plan/service is not present.
+claim_denial_rates: {}
+claim_submission_lag_days: [0, 3]
+claim_adjudication_lag_days: [5, 30]
+claim_resubmission_lag_days: [5, 29]
+claim_payment_lag_days: [0, 44]
+claim_resubmission_payment_lag_days: [5, 30]
 
 seasonality:
   monthly_factors: [1.1, 1.0, 1.0, 0.9, 0.9, 0.9, 0.9, 1.0, 1.2, 1.1, 1.0, 1.2]

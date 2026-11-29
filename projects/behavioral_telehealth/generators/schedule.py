@@ -26,22 +26,34 @@ class ScheduleGenerator(Generator):
 
     def __init__(
         self,
-        rng: np.random.Generator,
         config: BehavioralTelehealthConfig,
         period: SimulationPeriod,
+        template_rng: np.random.Generator,
+        time_off_rng: np.random.Generator,
     ) -> None:
-        super().__init__(rng)
+        super().__init__(template_rng)
         self.config = config
         self.period = period
+        self._time_off_rng = time_off_rng
 
     def schedules(self) -> list[dict]:
         records = []
         for i in range(self.config.num_providers):
             provider_id = f"PROV_{i:04d}"
-            n_days = int(self.rng.integers(4, 6))
+            n_days = int(
+                self.rng.integers(self.config.min_working_days, self.config.max_working_days + 1)
+            )
             days = self.rng.choice(range(5), size=n_days, replace=False)
-            start_hour = int(self.rng.integers(8, 10))
-            end_hour = int(self.rng.integers(16, 19))
+            start_hour = int(
+                self.rng.integers(
+                    self.config.workday_start_hour_min, self.config.workday_start_hour_max + 1
+                )
+            )
+            end_hour = int(
+                self.rng.integers(
+                    self.config.workday_end_hour_min, self.config.workday_end_hour_max + 1
+                )
+            )
             for dow in sorted(int(d) for d in days):
                 records.append(
                     {
@@ -54,15 +66,27 @@ class ScheduleGenerator(Generator):
         return records
 
     def time_off(self) -> list[dict]:
+        rng = self._time_off_rng
         records = []
         for i in range(self.config.num_providers):
             provider_id = f"PROV_{i:04d}"
-            n_blocks = int(self.rng.integers(0, 3))
+            n_blocks = int(
+                rng.integers(self.config.min_time_off_blocks, self.config.max_time_off_blocks + 1)
+            )
             for _ in range(n_blocks):
                 start = self.period.start + timedelta(
-                    days=int(self.rng.integers(0, max(1, self.period.days - 10)))
+                    days=int(
+                        rng.integers(
+                            0,
+                            max(
+                                1, self.period.days - self.config.time_off_latest_start_offset_days
+                            ),
+                        )
+                    )
                 )
-                length = int(self.rng.integers(1, 8))
+                length = int(
+                    rng.integers(self.config.min_time_off_days, self.config.max_time_off_days + 1)
+                )
                 end = start + timedelta(days=length)
                 records.append({"provider_id": provider_id, "start_date": start, "end_date": end})
         return records

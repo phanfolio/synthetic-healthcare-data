@@ -10,7 +10,10 @@ from projects.behavioral_telehealth.generators.schedule import ScheduleGenerator
 
 
 def _gen(config, period, seed: int = 1) -> ScheduleGenerator:
-    return ScheduleGenerator(RNGManager(seed).stream("schedule"), config, period)
+    rng = RNGManager(seed)
+    return ScheduleGenerator(
+        config, period, rng.stream("schedule.template"), rng.stream("schedule.time_off")
+    )
 
 
 def _provider_ids(config) -> set[str]:

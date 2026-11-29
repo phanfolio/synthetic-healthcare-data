@@ -6,7 +6,15 @@ from projects.behavioral_telehealth.generators.patient import PatientGenerator
 
 
 def _gen(config, period, seed: int = 1) -> PatientGenerator:
-    return PatientGenerator(RNGManager(seed).stream("patient"), config, period, seed=seed)
+    rng = RNGManager(seed)
+    return PatientGenerator(
+        config,
+        period,
+        rng.derive_seed("patient"),
+        rng.stream("patient.profile"),
+        rng.stream("patient.coverage"),
+        rng.stream("patient.intake"),
+    )
 
 
 def test_patients_count_and_domains(config, period):

@@ -6,7 +6,15 @@ from projects.behavioral_telehealth.generators.provider import ProviderGenerator
 
 
 def _gen(config, period, seed: int = 1) -> ProviderGenerator:
-    return ProviderGenerator(RNGManager(seed).stream("provider"), config, period, seed=seed)
+    rng = RNGManager(seed)
+    return ProviderGenerator(
+        config,
+        period,
+        rng.derive_seed("provider"),
+        rng.stream("provider.profile"),
+        rng.stream("provider.license"),
+        rng.stream("provider.network"),
+    )
 
 
 def test_providers_count_and_unique(config, period):
