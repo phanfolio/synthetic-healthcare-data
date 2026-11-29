@@ -1,5 +1,7 @@
 # Synthetic Healthcare Data
 
+[![Docs](https://img.shields.io/badge/docs-phanfolio.github.io-blue?logo=materialformkdocs&logoColor=white)](https://phanfolio.github.io/synthetic-healthcare-data/)
+
 **Realistic, made-up healthcare data, built to be a little messy on purpose.**
 
 This project creates two pretend healthcare organizations on a computer and records
@@ -302,9 +304,8 @@ The `docs/` tree is an MkDocs Material site:
 
 ```bash
 uv run --extra docs mkdocs serve   # preview at localhost:8000
-uv run --extra docs mkdocs gh-deploy
 ```
 
-Enable GitHub Pages once under **Settings → Pages → deploy from the `gh-pages` branch**.
-The full runbook is in [docs/guides/running-daily.md](docs/guides/running-daily.md). For how the engine is
+The site rebuilds and deploys itself on every push to `main` that touches `docs/` or
+`mkdocs.yml` (`.github/workflows/docs.yml`). The full runbook is in [docs/guides/running-daily.md](docs/guides/running-daily.md). For how the engine is
 built, start with [docs/concepts/how-it-works.md](docs/concepts/how-it-works.md).

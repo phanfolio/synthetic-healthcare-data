@@ -66,12 +66,16 @@ Install it with `uv sync --extra docs`, then:
 ```bash
 uv run --extra docs mkdocs build --strict   # check locally; broken links fail the build
 uv run --extra docs mkdocs serve            # preview at http://localhost:8000
-uv run --extra docs mkdocs gh-deploy        # build and push to the gh-pages branch
 ```
 
-After the first `gh-deploy`, switch on GitHub Pages once: repository **Settings → Pages →
-Deploy from a branch → `gh-pages` / root**. Later deploys publish automatically. Make sure `site_url`
-in `mkdocs.yml` matches the final address so absolute links and the sitemap resolve.
+You do not deploy by hand. A GitHub Actions workflow (`.github/workflows/docs.yml`) rebuilds the
+site on every push to `main` that changes `docs/`, `mkdocs.yml`, or the dependency files, and
+publishes it to GitHub Pages. On pull requests it only builds, so a broken link fails the check
+before it reaches the live site.
+
+Switch Pages to the workflow once: repository **Settings → Pages → Source: GitHub Actions**.
+Make sure `site_url` in `mkdocs.yml` matches the final address so absolute links and the sitemap
+resolve.
 
 The data dictionaries, diagrams, and assumption lists are generated from the table definitions.
 Rebuild them with `shd docs` after changing a definition.
