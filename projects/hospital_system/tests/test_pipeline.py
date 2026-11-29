@@ -22,12 +22,11 @@ def test_encounters_reference_patients_and_departments(config, period):
 def test_staffing_costs_reference_shifts_and_positive(config, period):
     datasets = generate(config, period, seed=1)
     costs = datasets["staffing_cost"]
-    shift_ids = {s["shift_id"] for s in datasets["shift"]}
-    assert costs
-    for c in costs:
-        assert c["shift_id"] in shift_ids
-        assert c["hours"] > 0
-        assert c["cost"] > 0
+    shift_ids = set(datasets["shift"]["shift_id"].to_list())
+    assert costs.height > 0
+    assert costs["shift_id"].is_in(shift_ids).all()
+    assert (costs["hours"] > 0).all()
+    assert (costs["cost"] > 0).all()
 
 
 def test_pipeline_end_to_end(config, period, tmp_path):
@@ -71,14 +70,17 @@ def test_finance_deterministic(config, period):
     shifts = wf.shifts(employees)
     fin1 = FinanceGenerator(RNGManager(1).stream("finance"), config)
     fin2 = FinanceGenerator(RNGManager(1).stream("finance"), config)
-    assert fin1.staffing_costs(shifts, employees) == fin2.staffing_costs(shifts, employees)
+    assert fin1.staffing_costs(shifts, employees).equals(fin2.staffing_costs(shifts, employees))
 
 
 def test_pipeline_deterministic(config, period):
     a = generate(config, period, seed=7)
     b = generate(config, period, seed=7)
     for key in a:
-        assert a[key] == b[key], key
+        if hasattr(a[key], "equals"):
+            assert a[key].equals(b[key]), key
+        else:
+            assert a[key] == b[key], key
 
 
 def test_incremental_matches_oneshot(config, period):

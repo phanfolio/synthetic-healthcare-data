@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import numpy as np
+import polars as pl
 
 from common.generators.base import Generator
 
@@ -14,26 +15,21 @@ class FinanceGenerator(Generator):
         super().__init__(rng)
         self.config = config
 
-    def staffing_costs(self, shifts: list[dict], employees: list[dict]) -> list[dict]:
-        role_of = {e["employee_id"]: e["role"] for e in employees}
-        records = []
-        for s in shifts:
-            rate = self.config.wage_rates.get(role_of[s["employee_id"]], 0.0)
-            hours = self._shift_hours(s["start_hour"], s["end_hour"])
-            records.append(
-                {
-                    "shift_id": s["shift_id"],
-                    "employee_id": s["employee_id"],
-                    "department_id": s["department_id"],
-                    "hours": hours,
-                    "wage_rate": rate,
-                    "cost": round(hours * rate, 2),
-                }
-            )
-        return records
-
-    @staticmethod
-    def _shift_hours(start_hour: int, end_hour: int) -> float:
-        if end_hour < start_hour:
-            return float(end_hour + 24 - start_hour)
-        return float(end_hour - start_hour)
+    def staffing_costs(self, shifts: pl.DataFrame, employees: list[dict]) -> pl.DataFrame:
+        emp = pl.DataFrame(employees).select(["employee_id", "role"])
+        df = shifts.join(emp, on="employee_id", how="left")
+        hours = (
+            pl.when(pl.col("end_hour") < pl.col("start_hour"))
+            .then(pl.col("end_hour") + 24 - pl.col("start_hour"))
+            .otherwise(pl.col("end_hour") - pl.col("start_hour"))
+            .cast(pl.Float64)
+        )
+        rate = pl.col("role").replace_strict(self.config.wage_rates, default=0.0)
+        return df.select(
+            pl.col("shift_id"),
+            pl.col("employee_id"),
+            pl.col("department_id"),
+            hours.alias("hours"),
+            rate.alias("wage_rate"),
+            (hours * rate).round(2).alias("cost"),
+        )

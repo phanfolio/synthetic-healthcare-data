@@ -200,11 +200,16 @@ def run_pipeline(
     for entity, records in datasets.items():
         system = SOURCE_SYSTEMS[entity]
         if injector is not None and defects.enabled:
-            source_records, rows = injector.inject(records, entity, _injectable_columns(records))
+            recs = records.to_dicts() if isinstance(records, pl.DataFrame) else records
+            source_records, rows = injector.inject(recs, entity, _injectable_columns(recs))
             defect_rows.extend(rows)
+            df = _to_df(source_records, HOSPITAL_SPECS.get(entity))
+        elif isinstance(records, pl.DataFrame):
+            source_records = records
+            df = records
         else:
             source_records = records
-        df = _to_df(source_records, HOSPITAL_SPECS.get(entity))
+            df = _to_df(source_records, HOSPITAL_SPECS.get(entity))
         source_frames[entity] = df
         paths = exporter.write("source", system, entity, df, formats=("parquet", "csv"))
         for path in paths:
@@ -365,10 +370,13 @@ def _to_df(records: list[dict], spec=None) -> pl.DataFrame:
     return _stringify_nested(df)
 
 
-def to_frames(datasets: dict[str, list[dict]]) -> dict[str, pl.DataFrame]:
+def to_frames(datasets: dict[str, list[dict] | pl.DataFrame]) -> dict[str, pl.DataFrame]:
     """Convert generated records to typed frames (reused by validate + export)."""
     return {
-        name: _to_df(records, HOSPITAL_SPECS.get(name)) for name, records in datasets.items()
+        name: records
+        if isinstance(records, pl.DataFrame)
+        else _to_df(records, HOSPITAL_SPECS.get(name))
+        for name, records in datasets.items()
     }
 
 

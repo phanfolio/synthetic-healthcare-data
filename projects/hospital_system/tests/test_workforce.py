@@ -44,11 +44,10 @@ def test_shifts_reference_employees_and_domains(config, period):
     employees = gen.employees(departments)
     shifts = gen.shifts(employees)
     employee_ids = {e["employee_id"] for e in employees}
-    assert shifts
-    for s in shifts:
-        assert s["employee_id"] in employee_ids
-        assert s["shift_type"] in config.shift_types
-        assert s["shift_date"] <= period.end
+    assert shifts.height > 0
+    assert shifts["employee_id"].is_in(employee_ids).all()
+    assert shifts["shift_type"].is_in(config.shift_types).all()
+    assert (shifts["shift_date"] <= period.end).all()
 
 
 def test_deterministic(config, period):
@@ -57,4 +56,4 @@ def test_deterministic(config, period):
     gen1 = _wf(config, period)
     gen2 = _wf(config, period)
     assert gen1.employees(departments) == gen2.employees(departments)
-    assert gen1.shifts(gen1.employees(departments)) == gen2.shifts(gen2.employees(departments))
+    assert gen1.shifts(gen1.employees(departments)).equals(gen2.shifts(gen2.employees(departments)))
