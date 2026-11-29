@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from common.config.models import ScenarioConfig
-from projects.behavioral_telehealth.pipeline import generate, validate
+from projects.behavioral_telehealth.pipeline import generate, to_frames, validate
 
 
 def test_provider_shortage_removes_all_appointments(config, period):
@@ -38,4 +38,4 @@ def test_provider_shortage_does_not_orphan_rows(config, period):
         assert all(r["provider_id"] in provider_ids for r in datasets[entity]), (
             f"{entity} has orphaned rows"
         )
-    assert validate(datasets).ok
+    assert validate(to_frames(datasets)).ok

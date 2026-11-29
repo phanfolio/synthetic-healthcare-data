@@ -10,7 +10,7 @@ from common.validation.checks import (
     check_dataset_spec,
     check_non_overlapping_intervals,
 )
-from projects.behavioral_telehealth.pipeline import run_pipeline, validate
+from projects.behavioral_telehealth.pipeline import run_pipeline, to_frames, validate
 
 
 def test_pipeline_end_to_end(config, period, tmp_path):
@@ -69,7 +69,7 @@ def test_larger_scale_smoke(config, period):
     short = SimulationPeriod(start=date(2024, 1, 1), end=date(2024, 3, 31))
     datasets = generate(bigger, short, seed=1)
     assert len(datasets["patient"]) == 800
-    assert validate(datasets).ok
+    assert validate(to_frames(datasets)).ok
 
 
 def test_nested_interval_overlap_detected():
@@ -99,7 +99,7 @@ def test_empty_parent_is_orphan_error():
             }
         ],
     }
-    report = validate(datasets)
+    report = validate(to_frames(datasets))
     assert any(f.check == "referential_integrity" and f.level == "error" for f in report.findings)
 
 

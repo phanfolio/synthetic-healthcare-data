@@ -142,9 +142,10 @@ def run_pipeline(
     defects: DefectConfig | None = None,
 ) -> dict:
     datasets = generate(config, period, seed)
-    report = validate(datasets)
+    frames = to_frames(datasets)
+    report = validate(frames)
 
-    bed_assignments = _to_df(datasets["bed_assignment"])
+    bed_assignments = frames["bed_assignment"]
     if bed_assignments.height:
         report.add_all(
             check_occupancy(
@@ -170,13 +171,13 @@ def run_pipeline(
 
     exporter = Exporter(root=output_root, project="hospital_system")
 
-    for entity, records in datasets.items():
+    for entity, frame in frames.items():
         system = SOURCE_SYSTEMS[entity]
         paths = exporter.write(
             "ground_truth",
             system,
             entity,
-            _to_df(records, HOSPITAL_SPECS.get(entity)),
+            frame,
             formats=("parquet", "csv"),
         )
         for path in paths:
@@ -186,7 +187,7 @@ def run_pipeline(
                     source_system=system,
                     category="ground_truth",
                     format=path.suffix.lstrip("."),
-                    record_count=len(records),
+                    record_count=len(datasets[entity]),
                     checksum=file_checksum(path),
                 )
             )
@@ -195,7 +196,7 @@ def run_pipeline(
         DefectInjector(RNGManager(seed).stream("defects"), defects.rates) if defects else None
     )
     defect_rows: list[dict] = []
-    source_datasets: dict[str, list[dict]] = {}
+    source_frames: dict[str, pl.DataFrame] = {}
     for entity, records in datasets.items():
         system = SOURCE_SYSTEMS[entity]
         if injector is not None and defects.enabled:
@@ -203,8 +204,8 @@ def run_pipeline(
             defect_rows.extend(rows)
         else:
             source_records = records
-        source_datasets[entity] = source_records
         df = _to_df(source_records, HOSPITAL_SPECS.get(entity))
+        source_frames[entity] = df
         paths = exporter.write("source", system, entity, df, formats=("parquet", "csv"))
         for path in paths:
             manifest.add_dataset(
@@ -218,7 +219,7 @@ def run_pipeline(
                 )
             )
 
-    source_report = validate(source_datasets)
+    source_report = validate(source_frames)
 
     manifest_df = _defect_manifest_df(defect_rows)
     defect_paths = exporter.write(
@@ -364,9 +365,15 @@ def _to_df(records: list[dict], spec=None) -> pl.DataFrame:
     return _stringify_nested(df)
 
 
-def validate(datasets: dict[str, list[dict]]) -> ValidationReport:
+def to_frames(datasets: dict[str, list[dict]]) -> dict[str, pl.DataFrame]:
+    """Convert generated records to typed frames (reused by validate + export)."""
+    return {
+        name: _to_df(records, HOSPITAL_SPECS.get(name)) for name, records in datasets.items()
+    }
+
+
+def validate(frames: dict[str, pl.DataFrame]) -> ValidationReport:
     report = ValidationReport()
-    frames = {name: _to_df(records, HOSPITAL_SPECS.get(name)) for name, records in datasets.items()}
 
     for name, spec in HOSPITAL_SPECS.items():
         if name in frames:
