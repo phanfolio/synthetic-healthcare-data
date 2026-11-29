@@ -23,3 +23,27 @@ def test_rejects_wrong_monthly_length():
 
     with pytest.raises(ValidationError):
         SeasonalityConfig(monthly_factors=[1.0, 2.0])
+
+
+def test_rejects_negative_monthly_factor():
+    import pytest
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError):
+        SeasonalityConfig(monthly_factors=[-1.0] + [1.0] * 11)
+
+
+def test_rejects_all_zero_monthly_factors():
+    import pytest
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError):
+        SeasonalityConfig(monthly_factors=[0.0] * 12)
+
+
+def test_rejects_negative_weekend_factor():
+    import pytest
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError):
+        SeasonalityConfig(monthly_factors=[1.0] * 12, weekend_factor=-0.5)

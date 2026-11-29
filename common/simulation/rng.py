@@ -37,6 +37,14 @@ class RNGManager:
             self._streams[name] = np.random.Generator(np.random.PCG64(seed_seq))
         return self._streams[name]
 
+    def derive_seed(self, name: str) -> int:
+        """A deterministic integer seed for non-NumPy RNGs (e.g. Faker).
+
+        Derived from (master, name) so it is stable across runs and distinct
+        between logical generators, but independent of the NumPy stream seeds.
+        """
+        return _entropy(f"{self._master}:{name}")
+
     def streams(self) -> dict[str, np.random.Generator]:
         return dict(self._streams)
 

@@ -12,6 +12,8 @@ class SeasonalityProfile:
         self.monthly = config.monthly_factors
         self.weekend_factor = config.weekend_factor
         self.max_factor = max(self.monthly) * max(1.0, self.weekend_factor)
+        if self.max_factor <= 0:
+            raise ValueError("seasonality profile must have a positive max_factor")
 
     def factor(self, d: date) -> float:
         base = self.monthly[d.month - 1]

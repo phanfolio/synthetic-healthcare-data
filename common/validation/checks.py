@@ -118,29 +118,82 @@ def check_non_overlapping_intervals(
     end_col: str,
     entity: str,
 ) -> list[Finding]:
-    """Detect interval overlaps within the same entity (e.g. one bed, two patients)."""
+    """Detect interval overlaps within the same entity (e.g. one bed, two patients).
+
+    Vectorized: sort by ``[entity, start]``, then compare each row's start against
+    the running maximum end of the entity's earlier rows. Tracking the maximum end
+    (rather than only the immediately preceding row's end) also catches intervals
+    nested inside an earlier, wider interval.
+    """
     if df.height == 0:
         return []
-    findings: list[Finding] = []
-    ordered = df.sort([entity_col, start_col])
-    prev_entity = None
-    prev_end = None
-    for row in ordered.iter_rows(named=True):
-        eid = row[entity_col]
-        start = row[start_col]
-        end = row[end_col]
-        if eid == prev_entity and start < prev_end:
-            findings.append(
-                Finding(
-                    level="error",
-                    check="non_overlapping_intervals",
-                    entity=entity,
-                    message=f"overlapping interval for {entity_col}={eid!r}",
-                )
+    for col in (entity_col, start_col, end_col):
+        if col not in df.columns:
+            return []
+    ordered = df.filter(pl.col(start_col).is_not_null() & pl.col(end_col).is_not_null()).sort(
+        [entity_col, start_col]
+    )
+    if ordered.height == 0:
+        return []
+    ordered = ordered.with_columns(prev_max=pl.col(end_col).cum_max().shift(1).over(entity_col))
+    overlaps = ordered.filter(
+        pl.col("prev_max").is_not_null() & (pl.col(start_col) < pl.col("prev_max"))
+    )
+    if overlaps.height == 0:
+        return []
+    examples = overlaps[entity_col].unique().head(5).to_list()
+    return [
+        Finding(
+            level="error",
+            check="non_overlapping_intervals",
+            entity=entity,
+            message=(
+                f"{overlaps.height} overlapping interval(s) within {entity_col!r}; "
+                f"examples: {examples}"
+            ),
+        )
+    ]
+
+
+def check_parent_column_match(
+    df: pl.DataFrame,
+    col: str,
+    parent_df: pl.DataFrame,
+    join_key: str,
+    parent_col: str,
+    entity: str,
+) -> list[Finding]:
+    """Cross-table consistency: every joined row must satisfy ``df[col] == parent[parent_col]``.
+
+    ``df`` is joined to ``parent_df`` on ``join_key`` (present in both). Rows whose
+    ``col`` disagrees with the parent's ``parent_col`` are reported. Missing
+    columns and empty inputs are skipped defensively so generators can evolve.
+    """
+    if col not in df.columns or join_key not in df.columns:
+        return []
+    if parent_col not in parent_df.columns or join_key not in parent_df.columns:
+        return []
+    if df.height == 0 or parent_df.height == 0:
+        return []
+    parent = (
+        parent_df.select([join_key, parent_col])
+        .rename({parent_col: "__parent_col"})
+        .unique(subset=[join_key])
+    )
+    joined = df.join(parent, on=join_key, how="inner")
+    bad = joined.filter(pl.col(col) != pl.col("__parent_col"))
+    if bad.height:
+        return [
+            Finding(
+                level="error",
+                check="column_consistency",
+                entity=entity,
+                message=(
+                    f"{bad.height} row(s) where {col!r} disagrees with the parent's {parent_col!r}"
+                ),
             )
-        prev_entity = eid
-        prev_end = end
-    return findings
+        ]
+    return []
 
 
 _EXPECTED_BASES: dict[str, set[str]] = {
@@ -215,6 +268,38 @@ def check_mean_within_tolerance(
                 message=(
                     f"column {column!r} mean {float(actual):.3f} deviates from "
                     f"expected {expected} by more than {tolerance}"
+                ),
+            )
+        ]
+    return []
+
+
+def check_occupancy(
+    assignments: pl.DataFrame,
+    num_beds: int,
+    period_hours: float,
+    target: float,
+    tolerance: float,
+    entity: str,
+) -> list[Finding]:
+    """Statistical check: flag bed occupancy that deviates from a target."""
+    if assignments.height == 0 or num_beds <= 0 or period_hours <= 0:
+        return []
+    durations = assignments.select(
+        (pl.col("discharged_at") - pl.col("admitted_at")).dt.total_hours().alias("h")
+    ).drop_nulls()
+    if durations.height == 0:
+        return []
+    occupied = float(durations["h"].sum())
+    occupancy = occupied / (num_beds * period_hours)
+    if abs(occupancy - target) > tolerance:
+        return [
+            Finding(
+                level="warning",
+                check="occupancy",
+                entity=entity,
+                message=(
+                    f"occupancy {occupancy:.2f} vs target {target:.2f} (tolerance {tolerance})"
                 ),
             )
         ]

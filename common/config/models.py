@@ -64,9 +64,33 @@ class OutputConfig(BaseModel):
     formats: list[str] = Field(default_factory=lambda: ["parquet", "csv"])
 
 
+#: Known defect types. ``DefectConfig.rates`` keys must be a subset of these.
+DEFECT_KEYS = ("duplicate", "missing", "out_of_order", "late_arrival")
+
+
 class DefectConfig(BaseModel):
+    """Defect-injection configuration.
+
+    ``enabled`` is the single on/off switch: when it is ``False`` the ``rates``
+    mapping is ignored entirely (even if non-empty), and callers may treat
+    ``DefectConfig()`` and ``defects=None`` as the same "no defects" state.
+    ``rates`` maps a known defect type to a probability in ``[0, 1]``; unknown
+    keys and out-of-range values are rejected rather than silently ignored.
+    """
+
     enabled: bool = False
     rates: dict[str, float] = Field(default_factory=dict)
+
+    @field_validator("rates")
+    @classmethod
+    def _known_keys(cls, v: dict[str, float]) -> dict[str, float]:
+        unknown = set(v) - set(DEFECT_KEYS)
+        if unknown:
+            raise ValueError(f"unknown defect rate key(s): {sorted(unknown)}")
+        for key, prob in v.items():
+            if not 0.0 <= prob <= 1.0:
+                raise ValueError(f"defect rate {key!r} must be between 0 and 1, got {prob}")
+        return v
 
 
 class SeasonalityConfig(BaseModel):
@@ -80,6 +104,17 @@ class SeasonalityConfig(BaseModel):
     def _length_12(cls, v: list[float]) -> list[float]:
         if len(v) != 12:
             raise ValueError("monthly_factors must have exactly 12 entries")
+        if any(f < 0 for f in v):
+            raise ValueError("monthly_factors must be non-negative")
+        if max(v) <= 0:
+            raise ValueError("monthly_factors must contain at least one positive value")
+        return v
+
+    @field_validator("weekend_factor")
+    @classmethod
+    def _non_negative(cls, v: float) -> float:
+        if v < 0:
+            raise ValueError("weekend_factor must be non-negative")
         return v
 
 

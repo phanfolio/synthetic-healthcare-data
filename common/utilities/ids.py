@@ -1,15 +1,18 @@
 from __future__ import annotations
 
-import uuid
+from itertools import count
+
+_counter = count(1)
 
 
 def new_internal_id(prefix: str) -> str:
-    """Deterministically-named, globally unique internal identifier.
+    """Deterministic, process-unique internal identifier.
 
-    Internal UUIDs are the canonical simulation key. Source-system external IDs
-    are registered against them via :class:`IdentityMap`.
+    Internal ids are the canonical simulation key, assigned in creation order
+    from a monotonic counter so that a generation run is reproducible. Source
+    system external IDs are registered against them via :class:`IdentityMap`.
     """
-    return f"{prefix}_{uuid.uuid4().hex}"
+    return f"{prefix}_{next(_counter)}"
 
 
 class IdentityMap:
