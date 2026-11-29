@@ -89,3 +89,57 @@ def test_incremental_matches_oneshot(config, period):
     assert inc["adt_events"] == one["adt_event"]
     assert inc["bed_assignments"] == one["bed_assignment"]
     assert inc["bed_closures"] == one["bed_closure"]
+
+
+def test_arrival_generation_resumes_from_checkpoint(config, period, tmp_path):
+    """A batch's RNG state can be persisted and resumed in a fresh process."""
+    from common.simulation.checkpoint import Checkpoint, load_checkpoint, save_checkpoint
+    from projects.hospital_system.generators.patient import PatientGenerator
+    from projects.hospital_system.simulation.adt import AdtSimulation
+
+    seed = 5
+    batch_days = 30
+
+    # Process A: generate the first batch, then persist the RNG state.
+    rng_a = RNGManager(seed)
+    org = OrgGenerator(rng_a.stream("org"), config)
+    departments = org.departments()
+    patients = PatientGenerator(rng_a.stream("patient"), config, period, seed=seed).patients()
+    adt_a = AdtSimulation(rng_a.stream("adt"), config, period)
+    batch1, patient_index = adt_a.arrivals(departments, patients, 0, batch_days, 0)
+
+    path = tmp_path / "checkpoint.pkl"
+    save_checkpoint(
+        path,
+        Checkpoint(
+            run_id="x",
+            project="hospital_system",
+            config_hash="x",
+            event_count=0,
+            period_start=period.start,
+            period_end=period.end,
+        ),
+        rng_a.state(),
+        {"patient_index": patient_index, "offset": batch_days},
+    )
+
+    # Process B: fresh RNGManager, restore state, continue remaining batches.
+    data = load_checkpoint(path)
+    rng_b = RNGManager(seed)
+    rng_b.restore(data["rng"])
+    adt_b = AdtSimulation(rng_b.stream("adt"), config, period)
+    patient_index = data["state"]["patient_index"]
+    offset = data["state"]["offset"]
+    rest: list = []
+    while offset < period.days:
+        end = min(offset + batch_days, period.days)
+        arrivals, patient_index = adt_b.arrivals(departments, patients, offset, end, patient_index)
+        rest.extend(arrivals)
+        offset = end
+
+    # One-shot reference.
+    rng_c = RNGManager(seed)
+    adt_c = AdtSimulation(rng_c.stream("adt"), config, period)
+    all_one_shot, _ = adt_c.arrivals(departments, patients, 0, period.days, 0)
+
+    assert batch1 + rest == all_one_shot
