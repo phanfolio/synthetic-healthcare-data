@@ -40,18 +40,29 @@ class PersonConfig(BaseModel):
 
 
 class PersonGenerator(Generator):
-    """Generates synthetic identity, demographics, contact, and address.
+    """Generates synthetic identity, demographics, and contact.
 
-    Numeric sampling (sex/race/age) uses the shared RNG stream; text attributes
-    (names, phones, addresses) use a Faker instance seeded independently so the
-    sequence is reproducible without coupling it to numeric draw order.
+    Numeric sampling (sex/race/age) uses the shared RNG stream. Text attributes
+    (names, phones, email domains) are drawn from fixed pools built once from a
+    seeded Faker, then indexed with NumPy — so they are reproducible,
+    checkpointable, and independent of per-person Faker draw order.
     """
+
+    _POOL_FIRST = 300
+    _POOL_LAST = 600
+    _POOL_DOMAIN = 40
+    _POOL_PHONE = 100
 
     def __init__(self, rng: np.random.Generator, config: PersonConfig, seed: int) -> None:
         super().__init__(rng)
         self.config = config
-        self._faker = Faker(config.locale)
-        self._faker.seed_instance(seed)
+        faker = Faker(config.locale)
+        faker.seed_instance(seed)
+        self._first_male = [faker.first_name_male() for _ in range(self._POOL_FIRST)]
+        self._first_female = [faker.first_name_female() for _ in range(self._POOL_FIRST)]
+        self._last = [faker.last_name() for _ in range(self._POOL_LAST)]
+        self._domains = [faker.free_email_domain() for _ in range(self._POOL_DOMAIN)]
+        self._phones = [faker.phone_number() for _ in range(self._POOL_PHONE)]
 
     def sex(self) -> str:
         return weighted_choice(self.rng, self.config.sex)
@@ -67,30 +78,19 @@ class PersonGenerator(Generator):
 
     def name(self, sex: str | None = None) -> dict[str, str]:
         sex = sex or self.sex()
-        if sex == "M":
-            first = self._faker.first_name_male()
-        elif sex == "F":
-            first = self._faker.first_name_female()
+        if sex == "F":
+            first = self._first_female[int(self.rng.integers(len(self._first_female)))]
         else:
-            first = self._faker.first_name()
-        return {"first": first, "last": self._faker.last_name()}
+            first = self._first_male[int(self.rng.integers(len(self._first_male)))]
+        return {"first": first, "last": self._last[int(self.rng.integers(len(self._last)))]}
 
     def email(self, first: str, last: str) -> str:
         digits = int(self.rng.integers(0, 100))
-        domain = self._faker.free_email_domain()
+        domain = self._domains[int(self.rng.integers(len(self._domains)))]
         return f"{first.lower()}.{last.lower()}{digits}@{domain}"
 
     def phone(self) -> str:
-        return self._faker.phone_number()
-
-    def address(self) -> dict[str, str]:
-        # NOTE: uncalibrated geography; ACS-calibrated locations are a follow-up.
-        return {
-            "street": self._faker.street_address(),
-            "city": self._faker.city(),
-            "state": self._faker.state_abbr(),
-            "zip": self._faker.zipcode(),
-        }
+        return self._phones[int(self.rng.integers(len(self._phones)))]
 
     def demographics(self) -> dict[str, object]:
         return {"sex": self.sex(), "race": self.race(), "age": self.age()}
@@ -106,5 +106,4 @@ class PersonGenerator(Generator):
             "age": demo["age"],
             "email": self.email(name["first"], name["last"]),
             "phone": self.phone(),
-            "address": self.address(),
         }

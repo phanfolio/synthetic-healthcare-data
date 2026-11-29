@@ -56,8 +56,8 @@ def test_person_record_shape():
     p = _gen(3).person()
     assert p["first_name"] and p["last_name"]
     assert p["first_name"].lower() in p["email"]
-    assert isinstance(p["address"], dict)
-    assert {"street", "city", "state", "zip"} <= set(p["address"])
+    assert p["phone"]
+    assert set(p) == {"first_name", "last_name", "sex", "race", "age", "email", "phone"}
 
 
 def test_age_group_rejects_bad_range():
