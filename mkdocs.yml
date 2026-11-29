@@ -1,13 +1,72 @@
 site_name: Synthetic Healthcare Data
-site_description: Live-forward synthetic healthcare data generation infrastructure
-repo_url: https://github.com/
+site_description: >-
+  Live-forward, day-stepped synthetic healthcare data generation: two
+  fictional organizations, deterministic under a seed, delivered as dated
+  batches with a landing contract, injected defects and full verification.
+repo_url: https://github.com/phanfolio/synthetic-healthcare-data
+repo_name: phanfolio/synthetic-healthcare-data
 docs_dir: docs
+
 nav:
   - Home: index.md
+  - Architecture: architecture.md
+  - Landing contract: landing-contract.md
+  - Time model: time-model.md
+  - Defects: defects.md
+  - Validation: validation.md
+  - Calibration: calibration.md
+  - Benchmarks: benchmarks.md
+  - Business questions: business-questions.md
+  - Configuration: configuration.md
+  - Operations: operations.md
+  - Limitations: limitations.md
+  - Source registry: source-registry.md
+  - Data dictionary:
+      - Hospital system: data-dictionary/hospital_system.md
+      - Behavioral telehealth: data-dictionary/behavioral_telehealth.md
+  - ERDs:
+      - Hospital system: erd/hospital_system.md
+      - Behavioral telehealth: erd/behavioral_telehealth.md
+  - Assumptions:
+      - Hospital system: assumptions/hospital_system.md
+      - Behavioral telehealth: assumptions/behavioral_telehealth.md
+  - Examples:
+      - Hospital system: examples/hospital_system.md
+      - Behavioral telehealth: examples/behavioral_telehealth.md
+  - Processes:
+      - Hospital system: processes/hospital_system.md
+      - Behavioral telehealth: processes/behavioral_telehealth.md
+  - Plans:
+      - Original SPEC: plans/original-project-spec.md
+      - Execution plan: plans/live-forward-engine-execution-plan.md
+      - Execution log: plans/execution-log.md
+      - Test migration: plans/test-migration.md
+  - ADRs:
+      - ADR-001 Day-stepped engine: adr/0001-day-stepped-engine.md
+      - ADR-002 Event kernel: adr/0002-event-kernel.md
+      - ADR-003 Keyed randomness: adr/0003-keyed-randomness.md
+      - ADR-004 Persisted state: adr/0004-persisted-state.md
+      - ADR-005 Time model: adr/0005-time-model.md
+      - ADR-006 Landing contract: adr/0006-landing-contract.md
+      - ADR-007 Ground truth + latent: adr/0007-ground-truth-latent.md
+      - ADR-008 Lifecycle state machines: adr/0008-lifecycle-state-machines.md
+      - ADR-009 Identifier conventions: adr/0009-identifier-conventions.md
+      - ADR-010 Catalog as single source: adr/0010-catalog-single-source.md
+      - ADR-011 Run config and CLI: adr/0011-run-config-and-cli.md
+      - ADR-012 Defects per batch: adr/0012-defects-per-batch.md
+      - ADR-013 Synthea backstory: adr/0013-synthea-backstory.md
+      - ADR-014 Calibration registry: adr/0014-calibration-registry.md
+
 theme:
   name: material
   palette:
     primary: teal
+    accent: teal
+  features:
+    - content.code.copy
+    - navigation.sections
+    - navigation.top
+
 markdown_extensions:
   - admonition
   - pymdownx.details
@@ -16,3 +75,4 @@ markdown_extensions:
         - name: mermaid
           class: mermaid
           format: !!python/name:pymdownx.superfences.fence_code_format
+  - tables

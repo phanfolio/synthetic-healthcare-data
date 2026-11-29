@@ -28,3 +28,4 @@ synthea/
 reference_data/sources/*
 !reference_data/sources/.gitkeep
 reference_data/downloads/
+site/

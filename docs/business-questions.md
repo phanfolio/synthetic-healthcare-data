@@ -16,7 +16,7 @@ writes the measured value, not an assertion.
 | 5 | Provider utilization | booked ÷ published by provider | IQR ≥ 0.15 |
 | 6 | Cancel/no-show/attrition factors | `appointment_event` by lead-time bucket, prior no-shows | rates differ by bucket |
 | 7 | Matching and continuity | `routing_candidate.same_provider`, follow-up continuity by `policy_version` | continuity differs by version |
-| 8 | Denials by plan and service | `claim_event` denied rate by plan | max ÷ min ≥ 2× |
+| 8 | Denials by plan and service | `claim` + `claim_event` — **deferred**: claims ship as events without a plan link; the honest overall proxy (first-pass denial rate) is in [calibration](calibration.md) and the SQL states its dependency | max ÷ min ≥ 2× once the claim tables land |
 | 9 | Delayed/reduced reimbursement | days-to-pay and paid ÷ allowed by payer | variation present |
 | 10 | Algorithmic matching inputs | `routing_candidate` + `appointment_offer` pairs per decision | pairs reconstructable |
 

@@ -53,3 +53,19 @@ Local runs write the same layout under `outputs/<project>/` by default;
 - Daily: `advance`, `validate --batch yesterday`, `report`.
 - Weekly: `shd docs` regeneration check (`--check` fails when stale).
 - Monthly: `rebuild --from <first of month>` as an idempotency audit.
+
+## Hosting the docs (GitHub Pages)
+
+The docs site is MkDocs Material (dependency group `docs`):
+
+```bash
+uv run --group docs mkdocs build --strict   # local check, site/ artifact
+uv run --group docs mkdocs serve            # http://localhost:8000 preview
+uv run --group docs mkdocs gh-deploy        # builds + pushes the gh-pages branch
+```
+
+After the first `gh-deploy`, enable Pages once in the GitHub UI: repo
+**Settings → Pages → Deploy from a branch → `gh-pages` / root**. Later
+deploys publish automatically. `site_url` in `mkdocs.yml` should be set
+to the final URL (e.g. `https://phanfolio.github.io/synthetic-healthcare-data/`)
+after the first deploy so absolute links and the sitemap resolve.

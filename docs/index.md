@@ -20,11 +20,33 @@ day-stepped simulation engine:
 | 13-type defect catalog + reconciliation | ✅ M5 |
 | Source registry + assumption sidecars + Synthea fallback | ✅ M6 |
 | Docs set, Docker, ops runbook | ✅ M7 |
+| Final verification + delivered bootstraps | ✅ M8 — see below |
 | Empirical calibration | ⚠️ prepared, not executed (registry: all sources unverified) |
+| Telehealth MUST-debt (billing tables, auth, coverage, treatment plans) | ⚠️ deferred with owner sign-off — see [limitations](limitations.md) |
 
 All generated data is synthetic; the organizations are fictional. The
-behavioral parameters are **not** empirically calibrated yet — see
+behavioral parameters are **not** empirically calibrated — see
 [limitations](limitations.md) and [calibration](calibration.md).
+
+## Delivered state (M8, 2026-11-29)
+
+Both projects are bootstrapped through 2026-12-01 and verified:
+
+- **Hospital**: 732 batch days, 3 facilities, a forecast-visible
+  `bed_maintenance_closure` scenario (7 beds, planned 21 days ahead),
+  56,639 injected defects, and a first-try `rebuild --from D-10`
+  idempotency proof.
+- **Telehealth**: 367 batch days, 100 providers / 15,187-patient warm
+  panel, 84,717 injected defects, first-try rebuild idempotency proof.
+- **Verification green on both**: consumer emulation with defects off is
+  *exact* against `shd truth`; zero unexplained reconciliation findings;
+  leakage, point-in-time reconstruction and forecast-lead checks pass;
+  the determinism harness proves one-shot ≡ per-day-subprocess ≡ rebuild.
+- **Test suites**: fast tier 301 passed in 114.6 s (§9.1 budget < 3 min);
+  full suite including the slow calibration tier 305 passed.
+- The blow-by-blow record, including every bug found by verification and
+  how each was fixed, is in the
+  [execution log](plans/execution-log.md).
 
 ## Quickstart
 
@@ -83,9 +105,11 @@ outputs/<project>/
 - [Defects](defects.md) — natural vs injected.
 - [Validation](validation.md) — the §9 methodology.
 - [Calibration](calibration.md) — formulas, iterations, measured bands.
+- [Benchmarks](benchmarks.md) — before/after against the §9.6 budgets.
 - [Business questions](business-questions.md) — SPEC §6/§12 coverage.
 - [Configuration](configuration.md) — run.yaml + model config.
-- [Operations](operations.md) — the daily job runbook.
+- [Operations](operations.md) — the daily job runbook + Pages hosting.
 - [Limitations](limitations.md) — what this is not.
-- ADRs in [adr/](adr/); data dictionaries and ERDs are generated
-  (`shd docs`) into `data-dictionary/` and `erd/`.
+- ADRs start at [ADR-001](adr/0001-day-stepped-engine.md); the full set is
+  in the sidebar. Data dictionaries, ERDs and assumption summaries are
+  generated (`shd docs`) and listed in the sidebar.

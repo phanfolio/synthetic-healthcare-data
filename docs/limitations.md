@@ -49,8 +49,23 @@ censored readmission measure; the 365-day slow run is the binding check.
 
 ## Future work
 
+- The telehealth **MUST-debt** (deferred 2026-11-29 with the owner's
+  sign-off, after the Talkiatry application was withdrawn): the billing
+  entity tables (`claim`, `claim_line`, `patient_statement`,
+  `patient_payment`, `refund`, incl. the cent-level charge-reconciliation
+  AC), the `authorization` wait flow, effective-dated `patient_coverage`,
+  and `treatment_plan`. All are catalog `planned`, the data dictionary
+  says so, and `validation/business_questions/behavioral_telehealth/q08_denials_by_plan.sql`
+  documents exactly what it needs. The claims **event** lifecycle
+  (submitted → adjudicated → paid/denied → corrected → resubmitted →
+  write-off, weekly per-payer remits) is delivered and verified.
 - Registry-backed calibration imports (Census ACS shares, BLS OEWS wages,
   CMS hospital characteristics) with `scripts/reference/` downloaders.
+- Bootstrap and scaling performance: the §9.6 budgets for full
+  bootstraps (≤ 10 min hospital / ≤ 5 min telehealth) and per-doubling
+  scaling (≤ 2.5×) are missed (measured 36:56, ≈ 23 min, 3.25×/3.76×) —
+  recorded with root-cause notes in `docs/benchmarks.md`. Daily advances
+  and per-checkpoint sizes are within budget.
 - Per-system ID namespaces + `mpi_crosswalk` (M5-6 COULD).
 - Marketing attribution entities (SPEC §7G).
 - A dbt project consuming the landing contract (out of scope per SPEC §29).
