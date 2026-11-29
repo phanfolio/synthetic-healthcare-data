@@ -10,26 +10,22 @@ from common.generators.base import Generator
 
 from ..config.models import HospitalSystemConfig
 
-SHIFT_HOURS = {
-    "Day": (7, 19),
-    "Evening": (15, 23),
-    "Night": (19, 7),
-}
-
 
 class WorkforceGenerator(Generator):
     """Generates employees and their planned shifts over the simulation period."""
 
     def __init__(
         self,
-        rng: np.random.Generator,
         config: HospitalSystemConfig,
         period: SimulationPeriod,
         seed: int,
+        profile_rng: np.random.Generator,
+        shifts_rng: np.random.Generator,
     ) -> None:
-        super().__init__(rng)
+        super().__init__(profile_rng)
         self.config = config
         self.period = period
+        self._shifts_rng = shifts_rng
         self._faker = Faker("en_US")
         self._faker.seed_instance(seed)
 
@@ -48,18 +44,19 @@ class WorkforceGenerator(Generator):
         return records
 
     def shifts(self, employees: list[dict]) -> list[dict]:
+        rng = self._shifts_rng
         records = []
         day = self.period.start
         while day <= self.period.end:
             for emp in employees:
-                n_days = int(self.rng.integers(3, 5))
-                weekdays = self.rng.choice(range(7), size=n_days, replace=False)
+                n_days = int(rng.integers(3, 5))
+                weekdays = rng.choice(range(7), size=n_days, replace=False)
                 for weekday in weekdays:
                     shift_date = day + timedelta(days=int(weekday))
                     if shift_date > self.period.end:
                         continue
-                    shift_type = str(self.rng.choice(self.config.shift_types))
-                    start_hour, end_hour = SHIFT_HOURS[shift_type]
+                    shift_type = str(rng.choice(self.config.shift_types))
+                    start_hour, end_hour = self.config.shift_hours[shift_type]
                     records.append(
                         {
                             "shift_id": f"SHF_{len(records):06d}",

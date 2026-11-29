@@ -1,6 +1,11 @@
 # Hospital system — default MVP configuration.
 # Values are placeholder assumptions to be calibrated against reference data
 # (CMS Provider Data, AHRQ HCUP, BLS) before production-scale use.
+#
+# NOTE: the arrival rates / bed counts / LOS below are illustrative and are NOT
+# calibrated to a target occupancy. The pipeline computes occupancy and warns
+# when it deviates from `target_occupancy`; calibrate against HCUP/AHA to close
+# that gap before relying on downstream capacity analytics.
 
 facilities:
   - name: Riverside General
@@ -53,6 +58,10 @@ roles:
   - Respiratory Therapist
   - Pharmacist
 shift_types: [Day, Evening, Night]
+shift_hours:
+  Day: [7, 19]
+  Evening: [15, 23]
+  Night: [19, 7]
 
 los_days:
   Emergency: 0.5
@@ -66,6 +75,17 @@ ed_arrival_rate_per_day: 25.0
 elective_arrival_rate_per_day: 12.0
 turnover_hours: 2.0
 discharge_delay_mean_hours: 8.0
+target_occupancy: 0.70
+
+# ADT modeling parameters.
+acuity_probabilities: {low: 0.5, moderate: 0.35, high: 0.15}
+acuity_los_multipliers: {low: 0.7, moderate: 1.0, high: 1.6}
+los_gamma_shape: 1.5
+ed_arrival_hour_window: [0.0, 24.0]
+elective_arrival_hour_window: [8.0, 16.0]
+recorded_at_lag_minutes: [1, 30]
+bed_count_jitter: 0.2
+ed_transfer_probability: 0.3
 
 # Hypothetical wages — NOT empirically sourced compensation.
 wage_rates:

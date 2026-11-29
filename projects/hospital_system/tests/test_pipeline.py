@@ -60,7 +60,13 @@ def test_finance_deterministic(config, period):
     rng = RNGManager(1)
     org = OrgGenerator(rng.stream("org"), config)
     departments = org.departments()
-    wf = WorkforceGenerator(rng.stream("workforce"), config, period, seed=1)
+    wf = WorkforceGenerator(
+        config,
+        period,
+        rng.derive_seed("workforce"),
+        rng.stream("workforce.profile"),
+        rng.stream("workforce.shifts"),
+    )
     employees = wf.employees(departments)
     shifts = wf.shifts(employees)
     fin1 = FinanceGenerator(RNGManager(1).stream("finance"), config)

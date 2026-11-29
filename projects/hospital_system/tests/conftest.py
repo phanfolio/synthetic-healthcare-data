@@ -40,7 +40,7 @@ def config() -> HospitalSystemConfig:
         ),
         roles=["Registered Nurse", "Physician"],
         shift_types=["Day", "Night"],
-        num_patients=100,
+        num_patients=1500,
         num_employees=50,
         los_days={"Emergency": 0.5, "ICU": 3.0, "General Medicine": 2.0},
         ed_arrival_rate_per_day=5.0,

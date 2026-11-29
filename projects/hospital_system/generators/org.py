@@ -37,8 +37,12 @@ class OrgGenerator(Generator):
         records = []
         for dept in departments:
             spec = self.config.departments[dept["department_type"]]
+            jitter = self.config.bed_count_jitter
             n_beds = int(
-                self.rng.integers(int(spec.mean_beds * 0.8), int(spec.mean_beds * 1.2) + 1)
+                self.rng.integers(
+                    int(spec.mean_beds * (1.0 - jitter)),
+                    int(spec.mean_beds * (1.0 + jitter)) + 1,
+                )
             )
             for _ in range(n_beds):
                 records.append(
