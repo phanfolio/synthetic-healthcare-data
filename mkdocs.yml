@@ -5,6 +5,7 @@ site_description: >-
   batches with a landing contract, injected defects and full verification.
 repo_url: https://github.com/phanfolio/synthetic-healthcare-data
 repo_name: phanfolio/synthetic-healthcare-data
+site_url: https://phanfolio.github.io/synthetic-healthcare-data/
 docs_dir: docs
 
 nav:
