@@ -12,6 +12,31 @@ produce, including the kinds of mistakes real software makes.
 
 Nobody in this data is real. Every patient, provider, and hospital is invented.
 
+## Contents
+
+- [Why make fake data?](#why-make-fake-data)
+- [The three pretend organizations](#the-three-pretend-organizations)
+- [How it works](#how-it-works)
+  - [In plain words](#in-plain-words)
+  - [Words you will see](#words-you-will-see)
+  - [Messy on purpose](#messy-on-purpose)
+- [What you get](#what-you-get)
+  - [The source material: `landing/`](#the-source-material-landing)
+  - [Why every file comes twice](#why-every-file-comes-twice)
+  - [Four kinds of table](#four-kinds-of-table)
+- [Loading it](#loading-it)
+- [Where things stand](#where-things-stand-2026-11-29)
+- [Honest limitations](#honest-limitations)
+- [Try it](#try-it)
+- [For developers](#for-developers)
+  - [Repository layout](#repository-layout)
+  - [The delivery contract](#the-delivery-contract)
+  - [Determinism and idempotency](#determinism-and-idempotency)
+  - [Provenance](#provenance)
+  - [Testing](#testing)
+  - [Docker](#docker)
+  - [Documentation site](#documentation-site)
+
 ## Why make fake data?
 
 Teams that build dashboards, forecasts, and data pipelines need realistic data to build
@@ -153,17 +178,124 @@ belongs in the clean data too. The full list is in [docs/concepts/defects.md](do
 
 ## What you get
 
-Each project writes its output under `outputs/<project>/`:
+Each project writes everything under `outputs/<project>/`. Expect about 1.5 GB per project
+for a full history. The folder is ignored by git, so it stays on your machine.
 
 ```
-landing/        the delivered batches, one folder per day (what a data team ingests)
-ground_truth/   the clean answers, plus hidden traits such as no-show tendency
-defects/        the ledger of every flaw that was added
-state/          saved checkpoints, so the next day starts where the last one ended
-manifests/      run records: seed, settings fingerprint, counts, and checksums
-validation/     results of the checks
-HANDOFF.md      a plain report of what the data can and cannot be used to answer
+outputs/<project>/
+├── landing/        the "source material": the files a data team would receive and load
+├── ground_truth/   the same tables with no flaws, kept as the answer key
+├── defects/        a ledger of every flaw that was added to landing/
+├── state/          saved checkpoints so the next run picks up where this one stopped
+├── manifests/      run records: seed, settings fingerprint, row counts, checksums
+├── validation/     results of the checks, when you run them
+└── HANDOFF.md      a plain report of what the data can and cannot answer
 ```
+
+Only `landing/` is meant to be loaded. `ground_truth/` and `defects/` are for checking
+your work afterwards. `state/` and `manifests/` belong to the generator.
+
+### The source material: `landing/`
+
+`landing/` imitates a nightly feed from an organization's software. It is split four levels
+deep: **source system**, then **table**, then **day**, then **files**.
+
+```
+landing/
+├── pms_system/                          one folder per source system
+│   ├── appointment/                     one folder per table
+│   │   ├── batch_date=2026-11-29/       one folder per day of delivery
+│   │   └── batch_date=2026-11-30/
+│   │       ├── part-DO_20261130-d1.csv      the system's own format
+│   │       └── part-DO_20261130-d1.parquet  the same rows, as Parquet
+│   └── patient/ …
+├── revenue_system/ …
+└── _control/batches/DO_20261130-d1.json     "this day is complete" record
+```
+
+- **Source systems** are the separate programs a real organization runs. A dental group has
+  a practice-management system, a billing system, a revenue system, and so on. Each
+  writes its own tables, just as in real life.
+- **Each day folder holds what was written that day, not what happened that day.** A
+  late record, or an appointment booked in January for March, sits in the folder for the
+  day it was written. Use the dates inside the rows for business questions, not the
+  folder name.
+- **The control record** in `_control/batches/` is written last. A day is complete only
+  when its control record exists, and the record lists every file with a checksum.
+- **Every row carries a few delivery columns:** `_batch_id` (which day's delivery),
+  `_delivery_seq` (above 1 means a re-send), and `_extracted_at` (when it was exported).
+  Rows that describe a changing record also carry `_op` (insert, update, or delete) and
+  `source_created_at` / `source_updated_at`. Rows that describe an event carry `occurred_at`
+  (when it happened) and `recorded_at` (when the system wrote it down).
+- **Times are in UTC.** Plain dates use the organization's local time zone.
+
+### Why every file comes twice
+
+Each table-day is written in the source system's own format, usually CSV for lists of
+records and newline-delimited JSON for event streams, **and** as a Parquet copy with the
+same rows. The control record shows both copies have identical content.
+
+- **The native file is the realistic one.** Real systems hand over CSV and JSON exports,
+  with everything those formats bring: every value is text, dates must be parsed, and
+  types must be guessed. Practising on them is part of the point.
+- **The Parquet copy is the convenient one.** It keeps column types, is much smaller, and
+  every common tool reads it, so you can start modelling without writing a parser first.
+
+Use whichever matches what you want to practise. If you only want to model, load the
+Parquet.
+
+### Four kinds of table
+
+Every table is delivered in one of four ways, and each kind is loaded differently. The
+[data dictionaries](docs/data-dictionary/) say which kind each table is.
+
+| Kind | What it holds | What each day's file contains |
+|---|---|---|
+| **Event** | Things that happened: a payment, a status change, a visit | Only the new events written that day |
+| **Entity** | Records that change over time: a patient, an appointment, a claim | A full copy of every record that changed that day |
+| **Snapshot** | Periodic pictures: a provider roster, a capacity count | A full picture on day 0 and every week, plus any change on the day it happens |
+| **Reference** | Stable lists: procedure codes, payers, regions | Everything on day 0, then a full copy only when something changes |
+
+## Loading it
+
+The full rules are in the [landing contract](docs/reference/landing-contract.md), with a
+worked recipe in [docs/guides/loading-the-data.md](docs/guides/loading-the-data.md). The
+short version:
+
+1. **Read a day only once its control record exists**, and skip any control record whose
+   status is `replay`. Those are byte-identical re-sends.
+2. **Point your tool at the Parquet files** with a wildcard over the day folders, for
+   example `landing/pms_system/appointment/batch_date=*/*.parquet`. Allow the columns to
+   change between days. Some systems rename or add a column partway through, on purpose.
+3. **Remove repeats by the table's kind.** For events, keep one row per ID. For entity and
+   snapshot tables, keep the most recent version of each ID, ordered by
+   `source_updated_at`, then `_extracted_at`, then `_delivery_seq`, and drop it if that
+   last version is a delete. For reference tables, keep the latest delivery.
+4. **Load incrementally on `_extracted_at`, looking back eight days.** Some records
+   arrive up to seven days late, and filtering on event dates would silently miss them.
+5. **Check your result against `ground_truth/`.** With flaws turned off, your loaded tables
+   should match it exactly. With flaws on, every difference should appear in `defects/`.
+   Keep the answer key away from anything your reports or dashboards can read.
+
+A quick look with [DuckDB](https://duckdb.org/), which reads the files in place:
+
+```sql
+SET TimeZone = 'UTC';
+
+-- The latest version of every appointment, with deletes removed
+select * from (
+  select *, row_number() over (
+      partition by appointment_id
+      order by source_updated_at desc, _extracted_at desc, _delivery_seq desc) as rn
+  from read_parquet('outputs/dental_outpatient/landing/pms_system/appointment/batch_date=*/*.parquet',
+                    hive_partitioning = true, union_by_name = true)
+) where rn = 1 and _op <> 'D';
+```
+
+For a cloud warehouse, copy `landing/` alone to object storage (not the answer key or the
+saved state) and expose each table as an external table partitioned by `batch_date`. The
+same rules apply. A tool like dbt fits naturally on top: one cleaning model per table,
+following the table's kind.
 
 ## Where things stand (2026-11-29)
 
