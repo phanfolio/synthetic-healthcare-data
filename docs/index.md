@@ -40,23 +40,11 @@ Nobody in this data is real. Every patient, provider, and hospital is invented.
 | **Delivered like a real feed** | Daily batches, each marked complete by a control file, in the system's native format plus Parquet |
 | **Honest about its limits** | The numbers are educated guesses, not real statistics. See [What it is and is not](concepts/limitations.md) |
 
-## Where things stand (2026-11-29)
-
-Both projects have been generated through 2026-12-01 and checked.
-
-- **Hospital:** 732 days of data across 3 facilities, including a planned bed-maintenance closure
-  announced weeks ahead, and 56,639 injected flaws.
-- **Telehealth:** 367 days of data, 100 providers, a 15,187-patient starting panel, and 84,717
-  injected flaws.
-- **Checks:** with the flaws turned off, a simulated downstream user rebuilds the clean data
-  exactly. With the flaws on, every problem found traces back to the ledger. Re-running from an
-  earlier day gives identical files.
-
 ## Where to next
 
-- **New here?** Start with the [Quick start](getting-started/quick-start.md).
-- **Need to install something?** See [Setup](getting-started/setup.md).
-- **Loading the files into a pipeline?** Read [Loading the data](guides/loading-the-data.md).
+- **New here?** Install with [Setup](getting-started/setup.md), then follow the [Quick start](getting-started/quick-start.md).
+- **What does it write?** See [What you get](getting-started/output.md).
+- **Loading the files into a pipeline?** Read [Data ingestion](guides/loading-the-data.md).
 - **How does it work?** Read [How it works](concepts/how-it-works.md).
 - **What mistakes were added on purpose?** See [Deliberate flaws](concepts/defects.md).
 - **Which questions can the data answer?** See [Questions the data can answer](guides/business-questions.md).

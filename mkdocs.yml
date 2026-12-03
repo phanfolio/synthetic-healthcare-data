@@ -66,10 +66,11 @@ validation:
 nav:
   - Home: index.md
   - Getting started:
-      - Quick start: getting-started/quick-start.md
       - Setup: getting-started/setup.md
+      - Quick start: getting-started/quick-start.md
+      - What you get: getting-started/output.md
+      - Data ingestion: guides/loading-the-data.md
   - Guides:
-      - Loading the data: guides/loading-the-data.md
       - Questions the data can answer: guides/business-questions.md
       - Running it every day: guides/running-daily.md
       - Troubleshooting: guides/troubleshooting.md

@@ -36,5 +36,5 @@ Every command takes `--run`, the path to a project's [run file](configuration.md
 
 ## Where the output goes
 
-See [Quick start → What you get](../getting-started/quick-start.md#what-you-get) for the folder
+See [What you get](../getting-started/output.md) for the folder
 tour, and [Landing contract](landing-contract.md) for the exact layout of the delivered files.

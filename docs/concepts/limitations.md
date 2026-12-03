@@ -59,16 +59,8 @@ What this means for you:
 Claims are delivered as a verified **series of events**: submitted, adjudicated, paid or denied,
 corrected, resubmitted, written off, with weekly payments per insurer. The full billing *tables* (claims
 and claim lines, patient statements, patient payments, refunds), the prior-authorization wait flow,
-dated insurance coverage, and treatment plans are not built. This was a deliberate decision,
-signed off by the project owner. The data dictionary marks these tables as planned, and the query for
+dated insurance coverage, and treatment plans are not built. The data dictionary marks these tables as planned, and the query for
 business question 8 spells out what it needs. See [Questions the data can answer](../guides/business-questions.md).
-
-### Speed
-
-Full builds are slower than the targets set at the start: about 37 minutes for the hospital against a
-10-minute goal, and about 23 minutes of computing time for telehealth against a 5-minute goal.
-Scaling is also steeper than hoped. Daily runs, which are the everyday workflow, are well within budget.
-See [Benchmarks](../reference/benchmarks.md).
 
 ### Realism ranges that are missed
 

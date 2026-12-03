@@ -81,7 +81,7 @@ original batch.
 ## Loading recipes
 
 Worked examples in DuckDB and dbt, and advice on freshness checks, are in
-[Loading the data](../guides/loading-the-data.md).
+[Data ingestion](../guides/loading-the-data.md).
 
 ## Safe to re-run
 

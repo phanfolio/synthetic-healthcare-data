@@ -1,4 +1,4 @@
-# Loading the data
+# Data ingestion
 
 How to load the delivered files into a warehouse or query them locally. The full set of rules
 is in the [Landing contract](../reference/landing-contract.md). This page is the practical recipe.
