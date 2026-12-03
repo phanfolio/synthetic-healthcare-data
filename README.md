@@ -27,11 +27,9 @@ place to practice on something that behaves like the real thing.
 
 - [The three pretend organizations](#the-three-pretend-organizations)
 - [How it works](#how-it-works)
-- [What you get](#what-you-get)
-- [Loading it](#loading-it)
+- [Getting started](#getting-started)
 - [Limitations](#limitations)
-- [Running it](#running-it)
-- [For developers](#for-developers)
+- [Development](#development)
 
 ## The three pretend organizations
 
@@ -161,7 +159,41 @@ Real-world problems are **not** counted as defects. A denied insurance claim, a 
 wait, or a patient leaving without being seen is part of the simulated reality, so it
 belongs in the clean data too. The full list is in [docs/concepts/defects.md](docs/concepts/defects.md).
 
-## What you get
+## Getting started
+
+### Quickstart
+
+You need [uv](https://docs.astral.sh/uv/), a Python package manager. Every command runs
+from the repository root and takes a project's run file: `projects/hospital_system/run.yaml`,
+`projects/behavioral_telehealth/run.yaml`, or `projects/dental_outpatient/run.yaml`.
+
+```bash
+uv sync                                                    # install everything
+uv run python -m scripts.shd init     --run projects/dental_outpatient/run.yaml
+uv run python -m scripts.shd advance  --run projects/dental_outpatient/run.yaml --through 2026-11-30
+uv run python -m scripts.shd validate --run projects/dental_outpatient/run.yaml --full
+uv run python -m scripts.shd report   --run projects/dental_outpatient/run.yaml
+```
+
+In order: install, create day 0, simulate every day up to the date given (one line of
+progress per day), check every delivered day, and write the `HANDOFF.md` report. Use
+`--through yesterday` instead of a date to keep a project running like a live daily feed.
+
+A full history takes from a few minutes to about 40 minutes, depending on the project.
+The same run file and seed always produce identical files, so you only need to generate
+once. Every command is described in [docs/reference/cli.md](docs/reference/cli.md),
+and scheduling daily runs or writing to cloud storage is covered in
+[docs/guides/running-daily.md](docs/guides/running-daily.md).
+
+To run it in Docker instead:
+
+```bash
+docker build -t shd .
+docker run --rm -v $PWD/outputs:/app/outputs \
+  shd advance --run projects/hospital_system/run.yaml --through yesterday
+```
+
+### What you get
 
 Each project writes everything under `outputs/<project>/`. Expect about 1.5 GB per project
 for a full history. The folder is ignored by git, so it stays on your machine.
@@ -180,7 +212,7 @@ outputs/<project>/
 Only `landing/` is meant to be loaded. `ground_truth/` and `defects/` are for checking
 your work afterwards. `state/` and `manifests/` belong to the generator.
 
-### The source material: `landing/`
+#### The source material: `landing/`
 
 `landing/` imitates a nightly feed from an organization's software. It is split four levels
 deep: **source system**, then **table**, then **day**, then **files**.
@@ -214,7 +246,7 @@ landing/
   (when it happened) and `recorded_at` (when the system wrote it down).
 - **Times are in UTC.** Plain dates use the organization's local time zone.
 
-### Why every file comes twice
+#### Why every file comes twice
 
 Each table-day is written in the source system's own format, usually CSV for lists of
 records and newline-delimited JSON for event streams, **and** as a Parquet copy with the
@@ -229,7 +261,7 @@ same rows. The control record shows both copies have identical content.
 Use whichever matches what you want to practise. If you only want to model, load the
 Parquet.
 
-### Four kinds of table
+#### Four kinds of table
 
 Every table is delivered in one of four ways, and each kind is loaded differently. The
 [data dictionaries](docs/data-dictionary/) say which kind each table is.
@@ -241,46 +273,34 @@ Every table is delivered in one of four ways, and each kind is loaded differentl
 | **Snapshot** | Periodic pictures: a provider roster, a capacity count | A full picture on day 0 and every week, plus any change on the day it happens |
 | **Reference** | Stable lists: procedure codes, payers, regions | Everything on day 0, then a full copy only when something changes |
 
-## Loading it
+### Data ingestion tips
 
-The full rules are in the [landing contract](docs/reference/landing-contract.md), with a
-worked recipe in [docs/guides/loading-the-data.md](docs/guides/loading-the-data.md). The
-short version:
+1. **Load `landing/` only, from the Parquet files.** Read a day only once its control
+   record exists, and skip control records marked `replay`. Allow columns to change between
+   days: some systems rename or add one partway through, on purpose.
+2. **Remove repeats by the table's kind.** Events: one row per ID. Entity and snapshot
+   tables: the latest version of each ID by `source_updated_at`, `_extracted_at`, then
+   `_delivery_seq`, dropping it if that version is a delete. Reference tables: the latest
+   delivery.
+3. **Load incrementally on `_extracted_at`, looking back eight days.** Records can arrive
+   up to seven days late, and filtering on event dates would miss them.
+4. **Check your result against `ground_truth/`,** and keep the answer key away from
+   anything your reports or dashboards can read.
 
-1. **Read a day only once its control record exists**, and skip any control record whose
-   status is `replay`. Those are byte-identical re-sends.
-2. **Point your tool at the Parquet files** with a wildcard over the day folders, for
-   example `landing/pms_system/appointment/batch_date=*/*.parquet`. Allow the columns to
-   change between days. Some systems rename or add a column partway through, on purpose.
-3. **Remove repeats by the table's kind.** For events, keep one row per ID. For entity and
-   snapshot tables, keep the most recent version of each ID, ordered by
-   `source_updated_at`, then `_extracted_at`, then `_delivery_seq`, and drop it if that
-   last version is a delete. For reference tables, keep the latest delivery.
-4. **Load incrementally on `_extracted_at`, looking back eight days.** Some records
-   arrive up to seven days late, and filtering on event dates would silently miss them.
-5. **Check your result against `ground_truth/`.** With flaws turned off, your loaded tables
-   should match it exactly. With flaws on, every difference should appear in `defects/`.
-   Keep the answer key away from anything your reports or dashboards can read.
-
-A quick look with [DuckDB](https://duckdb.org/), which reads the files in place:
+For example, in [DuckDB](https://duckdb.org/), which reads the files in place:
 
 ```sql
 SET TimeZone = 'UTC';
-
--- The latest version of every appointment, with deletes removed
 select * from (
-  select *, row_number() over (
-      partition by appointment_id
+  select *, row_number() over (partition by appointment_id
       order by source_updated_at desc, _extracted_at desc, _delivery_seq desc) as rn
   from read_parquet('outputs/dental_outpatient/landing/pms_system/appointment/batch_date=*/*.parquet',
                     hive_partitioning = true, union_by_name = true)
 ) where rn = 1 and _op <> 'D';
 ```
 
-For a cloud warehouse, copy `landing/` alone to object storage (not the answer key or the
-saved state) and expose each table as an external table partitioned by `batch_date`. The
-same rules apply. A tool like dbt fits naturally on top: one cleaning model per table,
-following the table's kind.
+The full rules are in the [landing contract](docs/reference/landing-contract.md), with a
+worked recipe in [docs/guides/loading-the-data.md](docs/guides/loading-the-data.md).
 
 ## Limitations
 
@@ -289,37 +309,18 @@ following the table's kind.
   and test pipelines, not to draw conclusions about real healthcare. Details:
   [docs/concepts/calibration.md](docs/concepts/calibration.md) and the
   [source registry](docs/source-registry.md).
-- **Telehealth billing is only partly modeled.** Claims are simulated as a series of
-  events (submitted, adjudicated, paid, written off), but the full billing tables are not
-  built yet. This was a deliberate, signed-off decision.
-- **Speed targets were missed in places.** They are recorded in
-  [docs/reference/benchmarks.md](docs/reference/benchmarks.md).
+- **Clinical detail is thin.** Diagnoses, procedures, and assessment scores are plausible
+  labels, not medicine: there is no dosing, charting, or imaging, and dental procedure
+  codes and fees are invented rather than taken from a licensed code set or real price list.
+- **Each organization is simplified.** Everything runs in one time zone per organization,
+  hospital patients arrive only through the ER or the surgery schedule, and telehealth
+  billing is delivered as a stream of claim events rather than full billing tables.
 
 The complete list is in [docs/concepts/limitations.md](docs/concepts/limitations.md).
 
-## Running it
+## Development
 
-You need [uv](https://docs.astral.sh/uv/), a Python package manager.
-
-```bash
-uv sync                                                   # install everything
-uv run python -m scripts.shd init --run projects/hospital_system/run.yaml
-uv run python -m scripts.shd advance --run projects/hospital_system/run.yaml --through yesterday
-uv run python -m scripts.shd status --run projects/hospital_system/run.yaml
-uv run python -m scripts.shd report --run projects/hospital_system/run.yaml
-```
-
-In order: set up the hospital, simulate every day up to yesterday, show where it stands,
-and write the `HANDOFF.md` report. Use `projects/behavioral_telehealth/run.yaml` to run the
-telehealth practice, or `projects/dental_outpatient/run.yaml` for the dental group. Scheduling
-this to run daily, and storing results in the cloud, is covered in
-[docs/guides/running-daily.md](docs/guides/running-daily.md).
-
----
-
-# For developers
-
-## Repository layout
+### Repository layout
 
 ```
 synthetic-healthcare-data/
@@ -349,7 +350,7 @@ synthetic-healthcare-data/
 └── outputs/                    # generated landing, ground truth, defects, and state
 ```
 
-## The delivery contract
+### The delivery contract
 
 - **Landing** ([docs/reference/landing-contract.md](docs/reference/landing-contract.md)): batches are
   partitioned by delivery date and closed by a control record written last, so a
@@ -363,7 +364,7 @@ synthetic-healthcare-data/
   rather than file position. The manifest is always written, and every landing finding
   is reconciled to a manifest row.
 
-## Determinism and idempotency
+### Determinism and idempotency
 
 - All randomness is keyed (`RNGManager.keyed(name, *key)`), so checkpoints carry no RNG
   state and re-running a day reproduces identical content.
@@ -375,7 +376,7 @@ synthetic-healthcare-data/
 - One-shot, per-day-subprocess, and `rebuild` runs are proven byte-identical by
   `tests/engine/test_determinism.py`.
 
-## Provenance
+### Provenance
 
 Behavioral parameters are documented per setting in
 `projects/<project>/config/assumptions.yaml` (units, meaning, tag, rationale) and
@@ -385,7 +386,7 @@ source registry records every planned source as not retrieved, and the bands in
 this gap by accepting the HCUP data use agreement and importing Census and BLS
 summaries; the `scripts/reference/` hooks are prepared.
 
-## Testing
+### Testing
 
 ```bash
 uv run pytest -q -m "not slow"   # fast suite, about 2 minutes
@@ -394,15 +395,7 @@ uv run ruff check . && uv run ruff format --check .
 uv run mypy                      # strict on common/engine, common/contract, kernel
 ```
 
-## Docker
-
-```bash
-docker build -t shd .
-docker run --rm -v $PWD/outputs:/app/outputs \
-  shd advance --run projects/hospital_system/run.yaml --through yesterday
-```
-
-## Documentation site
+### Documentation site
 
 The `docs/` tree is an MkDocs Material site:
 
