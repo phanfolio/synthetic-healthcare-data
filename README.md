@@ -283,22 +283,7 @@ saved state) and expose each table as an external table partitioned by `batch_da
 same rules apply. A tool like dbt fits naturally on top: one cleaning model per table,
 following the table's kind.
 
-## Where things stand (2026-11-29)
-
-Both projects have been generated through 2026-12-01 and verified.
-
-- **Hospital:** 732 days of data across 3 facilities, including a planned bed-maintenance
-  closure that is announced weeks ahead, and 56,639 injected defects.
-- **Telehealth:** 367 days of data, 100 providers, a 15,187-patient starting panel, and
-  84,717 injected defects.
-- **Checks:** with defects turned off, a simulated downstream user rebuilds the clean data
-  exactly. With defects on, every problem found traces back to the ledger. Re-running
-  from an earlier day reproduces identical files on the first try.
-
-The full record, including every bug the checks caught and how it was fixed, is in the
-[execution log](docs/plans/execution-log.md).
-
-## Honest limitations
+## Limitations
 
 - **The numbers are educated guesses.** Rates such as how often people miss appointments
   have not been calibrated against real-world statistics yet. Use this data to build
@@ -313,7 +298,7 @@ The full record, including every bug the checks caught and how it was fixed, is 
 
 The complete list is in [docs/concepts/limitations.md](docs/concepts/limitations.md).
 
-## Try it
+## Running it
 
 You need [uv](https://docs.astral.sh/uv/), a Python package manager.
 
