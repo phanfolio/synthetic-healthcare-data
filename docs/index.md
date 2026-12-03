@@ -24,9 +24,9 @@ Nobody in this data is real. Every patient, provider, and hospital is invented.
 
 | | Hospital system | Behavioral telehealth | Dental outpatient |
 |---|---|---|---|
-| **What it is** | Three hospitals with about 530 beds in total | An outpatient mental-health practice that sees patients by video in five states | 17 general-dentistry clinics across 5 Texas regions |
-| **What happens** | Emergency visits, admissions, bed assignments, discharges, staffing, and costs | Patients sign up, get matched with a provider, book, attend or miss the visit, and the practice bills insurance | Hygiene recalls, exams, treatment plans, restorative bookings, insurance claims, patient checkout estimates, adjustments, payment allocations, and overpayment refunds |
-| **Delivered so far** | About two years of daily data | About one year of daily data, 100 providers, and roughly 15,000 patients | 18 months of daily data |
+| **What it is** | Three hospitals with about 530 beds in total | An outpatient mental-health practice that sees patients by video in five states | 17 general-dentistry clinics in five regions of one Texas metro area |
+| **What happens** | Emergency visits, admissions, bed assignments, discharges, staffing, and costs | Patients sign up, get matched with a provider, book, attend or miss the visit, and the practice bills insurance | Patients come back for cleanings, get exams and treatment plans, book fillings and crowns, and pay part of each bill while insurance pays the rest |
+| **Delivered so far** | About two years of daily data | About one year of daily data, 100 providers, and roughly 15,000 patients | About 18 months of daily data |
 
 ## Design in one minute
 

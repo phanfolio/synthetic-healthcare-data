@@ -32,7 +32,7 @@ a little after they happen, and some write them down much later.
 
 ## The business day
 
-A "day" is midnight to midnight in the project's home time zone (the hospital uses
+A "day" is midnight to midnight in the project's home time zone (the hospital and the dental group use
 America/Chicago, and telehealth uses America/New_York for batch boundaries). The batch for
 that day is extracted at 02:00 local time the next morning.
 

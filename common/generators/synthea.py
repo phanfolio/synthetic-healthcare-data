@@ -1,3 +1,37 @@
+# PARKED: Synthea integration scaffold (ADR-0013), kept for future
+# patient-history-heavy workflows. Nothing in the engine calls this module yet.
+#
+# What Synthea provides that our engine does not:
+#   - Clinically realistic patient lifetimes: disease progression, comorbidities,
+#     medications, lab observations, allergies and immunizations, simulated
+#     birth-to-death through Synthea's disease modules (state machines).
+#   - Standard clinical codes (SNOMED CT, RxNorm, LOINC) and FHIR / C-CDA / CSV
+#     exports, recognizable to health-tech reviewers.
+#   Our engine's patients are deliberately thin: names from seeded Faker pools,
+#   demographics and hidden traits from keyed draws (common/generators/person.py),
+#   simplified diagnoses/procedures, synthetic dental codes.
+#
+# Why it is not used by default:
+#   - Different job. Synthea simulates independent people; our engine simulates
+#     an organization's operations day by day (discrete events over shared,
+#     scarce capacity: beds, slots, staff) and emits source-system extracts with
+#     a landing contract, deliberate defects and a ground-truth answer key.
+#     Synthea has no capacity contention, scheduling lifecycle, delivery flaws or
+#     incremental daily feed, which is what the analytics projects need.
+#   - Little value for the operations/finance use cases (e.g. the dental
+#     outpatient project): its modules are medical, not dental practice
+#     operations, and two generators producing encounters would contradict.
+#   - Cost: Java runtime, a large pinned jar (not in the repo), version pinning
+#     for determinism, and Synthea-to-catalog mapping work.
+#
+# When to un-park it: a workflow that needs clinical history, e.g. hospital
+# readmission risk, length of stay by comorbidity, or an assistant answering
+# questions over patient charts. The planned design (ADR-0013) imports ONLY
+# history predating a patient's first simulated contact into the hospital
+# `external_history` table (catalog status "planned"); the engine's own
+# encounters stay authoritative and later Synthea encounters are discarded.
+# Matching is deterministic by (sex, age band, state), keyed by patient_id.
+
 from __future__ import annotations
 
 import subprocess

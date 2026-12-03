@@ -51,13 +51,19 @@ sections: "What the data supports" and "What the data does NOT support".
 
 | # | Question | Where the answer comes from | What counts as a pass |
 |---|---|---|---|
-| 1 | Which locations miss target, and why? | `location_target` vs `procedure_performed` (gross production), `payment` − `refund` (net collections), `encounter` (completed visits), and `appointment_request` (new patients), rolled up via `facility_region_assignment` (SCD2) | Attainment and collection ratios vary across locations and regions (with the South-region decline discoverable) |
-| 2 | Are schedules full and providers productive? | `provider_availability` (published clinical vs cancelled time), `appointment` (booked and completed minutes, `BRK`/`CXP`/`CXO`/`RSC`), `encounter`, and `procedure_performed` (rendering provider attribution) | Fill rate, utilization, production per hour, production per chair, and visits per provider-day are computable by role (`dentist` vs `hygienist`) |
-| 3 | How much diagnosed treatment never gets scheduled? | `treatment_plan` and `treatment_plan_item` (`presented` → `accepted`/`declined` → `scheduled` → `completed`, with `estimated_fee_cents` and `estimated_patient_cents`) | Case acceptance rate varies with patient out-of-pocket cost and unscheduled accepted backlog ($) is positive |
-| 4 | Are patients returning for hygiene? | `recall` (`pending` → `scheduled` → `completed` / `lapsed`, 182-day interval linked via `origin_appointment_id` and `scheduled_appointment_id`) | Recall completion and lapse rates are measurable over due cohorts |
-| 5 | Where is money stuck or lost? | `procedure_performed` (gross charge), `claim` and `claim_line` (submitted/adjudicated timestamps, denials by reason and payer class), `adjustment` (`contractual`, `denial_write_off`, `small_balance_write_off`, `courtesy`), `payment`, `payment_allocation`, and `refund` (`patient_overpayment`) | Per-line open balance reconciles in exact integer cents (`gross - adjustments - allocations >= 0`) and supports 0–30 / 31–60 / 61–90 / 90+ day A/R aging and payer lag analysis |
-| 6 | How do new locations ramp up? | `facility` (`planned` → `open`, `opening_date`, `operatory_count`), `provider` and `provider_facility_assignment` (initial lean staffing + month-4 top-up), and `location_target` (`FY…-v1.1` budget amendments) | Stonebridge and Timber Creek ramp from opening through steady state |
-| 7 | Is the front desk converting demand into visits fast enough? | `appointment_request` (`booked` vs `no_acceptable_slot`, `earliest_date`, `first_available_date`, `channel`, `is_new_patient`, `treatment_plan_id`) | Request-to-booking conversion, unmet demand, and days-to-first-available are measurable by location and visit type |
+| 1 | Which clinics miss their targets, and why? | Monthly targets per clinic against production, collections, completed visits, and new patients, rolled up by region | Results vary by clinic and region, and the South decline can be found |
+| 2 | Are schedules full, and are providers busy? | Published bookable time, booked and completed appointments, and who performed each procedure | Fill rate, production per hour, and visits per provider-day can be measured for dentists and hygienists separately |
+| 3 | How much recommended treatment never gets booked? | Treatment-plan items and their outcomes: accepted, declined, booked, completed | Acceptance varies with the patient's share of the cost, and accepted but unbooked work has a dollar value |
+| 4 | Are patients coming back for cleanings? | Six-month recalls and whether each was booked, completed, or lapsed | Completion and lapse rates can be measured |
+| 5 | Where is money stuck or lost? | Charges, insurance claims and denials, adjustments, payments, how payments were applied, and refunds | Every charge balances to the cent, and unpaid balances can be aged (0 to 30, 31 to 60, 61 to 90, over 90 days) |
+| 6 | How quickly do new clinics ramp up? | Clinic opening dates, early staffing, and budget amendments for new clinics | Both new clinics can be followed from opening to steady state |
+| 7 | Does the front desk turn requests into visits fast enough? | Every appointment request, booked or not, with the first available date | Booking rate, unmet demand, and days to the first opening can be measured by clinic and visit type |
+
+!!! note "How the dental results are measured"
+    The dental project has no query files in `validation/business_questions/` yet. Instead,
+    `shd report` measures these results directly from the clean data and writes them into
+    `outputs/dental_outpatient/HANDOFF.md`. Table and column names for each question are in the
+    [data dictionary](../data-dictionary/dental_outpatient.md).
 
 See [How realistic is it?](../concepts/calibration.md) for how close the numbers are to real-world
 ranges. Not every measured result sits inside its target band, and the report says so.

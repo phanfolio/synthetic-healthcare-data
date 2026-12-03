@@ -22,7 +22,7 @@
 | Your loaded data has duplicates, blanks, or late rows | That is expected. See [Deliberate flaws](../concepts/defects.md), and check the rows against the flaw ledger |
 | `uv run --extra s3 ...` fails to import `s3fs` | Install the extra first: `uv sync --extra s3` |
 | `uv run --extra docs mkdocs ...` is not found | Install the extra first: `uv sync --extra docs` |
-| The first `advance` seems stuck | It is probably just working through two years of days. Run `shd status` in another terminal to watch the day counter move |
+| The first `advance` seems slow | It is working through many months of days. It prints a line as each day finishes, with the time elapsed so far |
 
 ## Still stuck?
 

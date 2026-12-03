@@ -10,7 +10,7 @@ The fast checks finish in under three minutes. A slower set covers full-scale ru
 | Layer | What it covers |
 |---|---|
 | **Unit tests** (`tests/engine/`, `tests/`) | The building blocks: the event calendar, random-number keys, IDs, file writers, each defect type, lifecycle rules, and checkpoints |
-| **Model tests** (`tests/hospital/`, `tests/telehealth/`) | Each organization on small configurations, 14 to 60 simulated days |
+| **Model tests** (`tests/hospital/`, `tests/telehealth/`, `projects/dental_outpatient/tests/`) | Each organization on small configurations, 14 to 60 simulated days |
 | **Integration tests** | The replay test below, run day by day in separate processes on a toy project, and on the real projects in the slow set |
 | **Slow tests** (`-m slow`) | Full-scale realism checks, staffing sweeps, and 180- and 365-day runs |
 
@@ -53,6 +53,18 @@ The ground truth is checked against rules that any real organization would follo
 - A slot changes status only through slot events, and the slot table agrees.
 - Each waitlist entry leaves the waitlist at most once.
 
+**Dental outpatient**
+
+- No provider is double-booked, and every appointment sits inside time the provider published
+  as bookable.
+- A provider works at one clinic per day, even if they split their week between two.
+- Every visit record belongs to a completed appointment, and missed or cancelled appointments
+  produce no charges.
+- Each procedure is performed by a role allowed to do it, such as a hygienist for a cleaning.
+- Every charge balances to the cent: the charge, minus adjustments, minus payments applied to it,
+  is never negative.
+- Payments applied plus refunds never exceed the payment itself.
+
 ## No peeking at the future
 
 Every delivered row's timestamps must be no later than the end of its batch. The only
@@ -84,11 +96,13 @@ Every problem the checks find in the delivered files must match a row in the
 check, because it points to a bug in the generator. The clean ground truth must pass
 with zero errors.
 
-Two rules keep that fair. A foreign key is valid if its parent was delivered in **any**
-batch up to and including the one being checked, so day-0 reference tables and rows from
-earlier days count as parents. A primary key must be unique per row version: entity tables
-may deliver several versions of one key in a batch (told apart by `source_updated_at`),
-snapshot and reference tables one image per key per batch, and event tables one row per key.
+Two rules keep that check fair:
+
+- **A link to another table counts if its target was delivered in any batch so far,** not only
+  in the batch being checked. A visit on day 200 can point to a clinic delivered on day 0.
+- **Each key must be unique within its version.** A record that changes twice in one day
+  arrives as two rows with the same key, told apart by `source_updated_at`. That is allowed. Two
+  identical rows are not.
 
 ## Are the numbers realistic?
 

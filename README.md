@@ -27,10 +27,10 @@ place to practice on something that behaves like the real thing.
 
 |  | Hospital system | Behavioral telehealth | Dental outpatient |
 |---|---|---|---|
-| **What it is** | Three hospitals with about 530 beds in total | An outpatient mental-health practice that sees patients by video in five states | 17 general-dentistry clinics across 5 Texas regions |
-| **What happens** | Emergency visits, admissions, bed assignments, discharges, staffing, and costs | Patients sign up, get matched with a provider, book a visit, attend or miss it, and the practice bills insurance | Hygiene recalls, exams, treatment plans, restorative bookings, insurance claims, patient checkout estimates, adjustments, payment allocations, and overpayment refunds |
-| **Realistic wrinkles** | Patients waiting in the ER for a bed, people leaving before being seen, scheduled surgeries, nurses calling out sick, planned bed closures | Providers licensed only in certain states, insurance networks, limited appointment slots, cancellations, no-shows, denied claims | No-shows and cancellations, denied claims, lapsed hygiene recalls, effective-dated region reassignments, and two new locations opening mid-stream |
-| **Delivered so far** | About two years of daily data | About one year of daily data, 100 providers, and roughly 15,000 patients | 18 months of daily data |
+| **What it is** | Three hospitals with about 530 beds in total | An outpatient mental-health practice that sees patients by video in five states | 17 general-dentistry clinics in five regions of one Texas metro area |
+| **What happens** | Emergency visits, admissions, bed assignments, discharges, staffing, and costs | Patients sign up, get matched with a provider, book a visit, attend or miss it, and the practice bills insurance | Patients come back for cleanings, get exams and treatment plans, book fillings and crowns, and pay part of each bill while insurance pays the rest |
+| **Realistic wrinkles** | Patients waiting in the ER for a bed, people leaving before being seen, scheduled surgeries, nurses calling out sick, planned bed closures | Providers licensed only in certain states, insurance networks, limited appointment slots, cancellations, no-shows, denied claims | Patients who skip their six-month cleaning, treatment that is recommended but never booked, overpayments that need refunds, a clinic moving to a different region, two new clinics opening |
+| **Delivered so far** | About two years of daily data | About one year of daily data, 100 providers, and roughly 15,000 patients | About 18 months of daily data |
 
 ## How it works
 
@@ -209,7 +209,7 @@ uv run python -m scripts.shd report --run projects/hospital_system/run.yaml
 
 In order: set up the hospital, simulate every day up to yesterday, show where it stands,
 and write the `HANDOFF.md` report. Use `projects/behavioral_telehealth/run.yaml` to run the
-telehealth practice, or `projects/dental_outpatient/run.yaml` for the dental practice. Scheduling
+telehealth practice, or `projects/dental_outpatient/run.yaml` for the dental group. Scheduling
 this to run daily, and storing results in the cloud, is covered in
 [docs/guides/running-daily.md](docs/guides/running-daily.md).
 
@@ -233,13 +233,13 @@ synthetic-healthcare-data/
 │   ├── generators/             #   shared people generator, Synthea backstory fallback
 │   ├── reference/              #   external data source registry
 │   ├── docs/                   #   builds the data dictionaries and diagrams
-│   └── utilities/              #   IDs, time helpers, reference-data loading
+│   └── utilities/              #   IDs and exact money (cents) helpers
 ├── projects/                   # one folder per simulated organization
 │   ├── hospital_system/        #   catalog, run.yaml, config/, model/ (the daily rules)
 │   ├── behavioral_telehealth/  #   catalog, run.yaml, config/, model/ (the daily rules)
 │   └── dental_outpatient/      #   catalog, run.yaml, config/, model/ (the daily rules)
 ├── scripts/                    # shd.py (command-line tool), calibration, benchmarks
-├── tests/                      # engine/, hospital/, telehealth/, fixtures/ (small configs)
+├── tests/                      # engine/, hospital/, telehealth/, fixtures/ (dental tests live in its project folder)
 ├── validation/                 # business-question SQL run against the delivered data
 ├── reference_data/             # external source registry, calibration inputs, manifests
 ├── docs/                       # guides and references, published as an MkDocs site

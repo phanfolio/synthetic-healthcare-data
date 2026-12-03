@@ -17,7 +17,8 @@ uv run python -m scripts.shd validate --run projects/hospital_system/run.yaml --
 uv run python -m scripts.shd report   --run projects/hospital_system/run.yaml
 ```
 
-Use `projects/behavioral_telehealth/run.yaml` for the telehealth practice.
+Use `projects/behavioral_telehealth/run.yaml` for the telehealth practice, or
+`projects/dental_outpatient/run.yaml` for the dental group.
 
 | What | How it behaves |
 |---|---|

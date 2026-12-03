@@ -22,8 +22,9 @@ A plain `uv run pytest -q` runs both the fast and the slow tiers.
 | `tests/engine_toy/` | A tiny made-up project used to test the engine without real models |
 | `tests/hospital/` | The hospital model, on small configurations |
 | `tests/telehealth/` | The telehealth model, on small configurations |
+| `projects/dental_outpatient/tests/` | The dental model, on small configurations |
 | `tests/fixtures/` | The small configurations those tests use, 14 to 60 simulated days |
-| `tests/` (top level) | Shared pieces: IDs, time helpers, exporters, defects, catalogs, validation |
+| `tests/` (top level) | Shared pieces: IDs, random-number keys, people, money, catalogs, validation |
 
 ## Keep the generated docs in sync
 

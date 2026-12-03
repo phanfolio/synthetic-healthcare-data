@@ -65,13 +65,15 @@ its own reference loader, described in [How the data is checked](../concepts/val
 
 ## Money columns
 
-In the hospital and behavioral-telehealth projects, every money amount comes as two columns: the
-original Float64 dollars (for example `total_charge`) and an exact Int64 `total_charge_cents`.
-Sum, compare and reconcile on the `_cents` columns, because adding floats drifts by fractions of a
-cent. Where a total is defined by its parts (a remittance total is the sum of its lines), the
-`_cents` total equals the sum of the part cents exactly, so it can differ by one cent from rounding
-the float total. The dental project already stores integer cents. The Float64 columns are kept for
-backward compatibility and will be removed in a future major version.
+In the hospital and telehealth projects, every money amount comes in two columns: dollars as a
+decimal number (for example `total_charge`), and the same amount in whole cents (for example
+`total_charge_cents`). Add up, compare, and reconcile the cents columns. Adding decimal dollars
+drifts by fractions of a cent, and whole cents never do.
+
+When a total is made of parts, such as a payment made of several lines, its cents value is the
+exact sum of the parts' cents. That can be one cent away from rounding the dollar total. The dental
+project stores cents only. The dollar columns stay for now, so existing loaders keep working, and
+will be removed in a future version.
 
 ## Monitor freshness with `_extracted_at`
 

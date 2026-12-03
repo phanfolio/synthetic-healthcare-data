@@ -7,7 +7,8 @@ The short path from a fresh checkout to generated data. Each step links to the d
 1. **Tooling.** Install [uv](https://docs.astral.sh/uv/), then run `uv sync` in the repo root
    ([Setup](setup.md)).
 2. **Pick a project.** Each organization has a run file: `projects/hospital_system/run.yaml`
-   or `projects/behavioral_telehealth/run.yaml`. The examples below use the hospital.
+   `projects/behavioral_telehealth/run.yaml`, or `projects/dental_outpatient/run.yaml`. The
+   examples below use the hospital.
 
 ## Generate data
 

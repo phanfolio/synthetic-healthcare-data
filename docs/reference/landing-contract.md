@@ -25,7 +25,7 @@ tools.
 - A **batch** for day D covers midnight to midnight, local time, in the project's home
   time zone. It is extracted at 02:00 local time the next morning, so `_extracted_at`
   is D+1 at 02:00 (stored in UTC).
-- The batch id looks like `HS_20250314` (hospital) or `BT_20250314` (telehealth).
+- The batch id looks like `HS_20250314` (hospital), `BT_20250314` (telehealth), or `DO_20250314` (dental).
 - **Only trust a delivery once its control record exists.** The data files are written
   first and the control record is written last. A folder without a control record is a
   write in progress. Skip it and check again later.
@@ -52,7 +52,7 @@ The "dbt recipe" column is for teams using [dbt](glossary.md), a SQL transformat
 |---|---|---|
 | **Event** (something that happened, such as a bed assignment) | New rows only, in the batch whose window contains `recorded_at` | Append. Remove repeats by key, keeping the latest delivery. In dbt: `incremental`, `unique_key=<entity>_id`, dedupe on `_batch_id, _delivery_seq` |
 | **Entity** (a thing that changes, such as an encounter) | One row each time the thing changes, whose `source_updated_at` falls in the window | Keep the latest image of each key, ordered by `source_updated_at`, `_extracted_at`, `_delivery_seq`. A row with `_op = 'D'` means delete. In dbt: `incremental` merge on the primary key |
-| **Snapshot** (a periodic picture, such as capacity) | The engine re-sends the full current image of every row on day 0 and on each `extract.snapshot_weekday`; rows keep their original `source_created_at` / `source_updated_at`, and one row per key appears in that batch. Master-list tables (facilities, providers, and the like) work this way. Any change the model emits on other days is delivered as an extra row that day. Exception: `periodic_row` tables, where the model itself emits one new row per period (such as a weekly measurement), are never re-sent | Treat as a slowly changing history. In dbt: `snapshot` with the check strategy |
+| **Snapshot** (a periodic picture, such as capacity) | A full picture of every row on day 0 and again each week (on the configured weekday), with one row per key. Rows keep their original `source_created_at` and `source_updated_at`. A change between pictures also arrives on its own day. Tables that log one new row per period, such as a weekly measurement, are not re-sent | Treat as a slowly changing history. In dbt: `snapshot` with the check strategy |
 | **Reference** (a stable list, such as departments) | Everything on day 0, then only when something changes (a full image each time) | A simple full refresh |
 
 ### Allow for late data
