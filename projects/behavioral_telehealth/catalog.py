@@ -9,67 +9,9 @@ unless built.
 
 from __future__ import annotations
 
-from common.schemas.dataset import DatasetSpec, FieldSpec, LoadClass, TsRole
-
-
-def _f(
-    name: str,
-    dtype: str,
-    description: str,
-    *,
-    required: bool = True,
-    pk: bool = False,
-    fk: str | None = None,
-    ts: TsRole | None = None,
-    domain: list[str] | None = None,
-    defect_eligible: bool = True,
-    pii: bool = False,
-) -> FieldSpec:
-    return FieldSpec(
-        name=name,
-        dtype=dtype,
-        description=description,
-        required=required,
-        primary_key=pk,
-        foreign_key=fk,
-        ts_role=ts,
-        domain=domain,
-        defect_eligible=defect_eligible,
-        pii_synthetic=pii,
-    )
-
-
-def _spec(
-    name: str,
-    system: str,
-    load: LoadClass,
-    grain: str,
-    purpose: str,
-    update: str,
-    native: str,
-    *fields: FieldSpec,
-    status: str = "implemented",
-    imperfections: list[str] | None = None,
-    uses: list[str] | None = None,
-    unique_keys: list[list[str]] | None = None,
-    cadence: str | None = None,
-) -> DatasetSpec:
-    return DatasetSpec(
-        name=name,
-        source_system=system,
-        load_class=load,
-        grain=grain,
-        business_purpose=purpose,
-        update_behavior=update,
-        known_imperfections=imperfections or [],
-        downstream_uses=uses or [],
-        unique_keys=unique_keys or [],
-        native_format=native,  # type: ignore[arg-type]
-        status=status,  # type: ignore[arg-type]
-        snapshot_cadence=cadence,  # type: ignore[arg-type]
-        fields=list(fields),
-    )
-
+from common.schemas.dataset import DatasetSpec, LoadClass, TsRole
+from common.schemas.helpers import dataset_spec as _spec
+from common.schemas.helpers import field_spec as _f
 
 STATES = ["NY", "CA", "TX", "FL", "IL"]
 VISIT_TYPES = ["new_eval", "follow_up", "therapy"]
@@ -478,9 +420,35 @@ ELIGIBILITY_RESPONSE = _spec(
         "Verification outcome.",
         domain=["active", "inactive", "not_found", "error_timeout"],
     ),
-    _f("copay", "Float64", "Plan copay for behavioral visits (hypothetical).", required=False),
+    _f(
+        "copay",
+        "Float64",
+        "Plan copay for behavioral visits (hypothetical). Deprecated for arithmetic: use "
+        "copay_cents.",
+        required=False,
+    ),
+    _f(
+        "copay_cents",
+        "Int64",
+        "Plan copay for behavioral visits (hypothetical) in integer USD cents (exact; prefer this "
+        "column for sums and reconciliation).",
+        required=False,
+    ),
     _f("coinsurance", "Float64", "Coinsurance fraction.", required=False),
-    _f("deductible_remaining", "Float64", "Remaining deductible (hypothetical).", required=False),
+    _f(
+        "deductible_remaining",
+        "Float64",
+        "Remaining deductible (hypothetical). Deprecated for arithmetic: use "
+        "deductible_remaining_cents.",
+        required=False,
+    ),
+    _f(
+        "deductible_remaining_cents",
+        "Int64",
+        "Remaining deductible (hypothetical) in integer USD cents (exact; prefer this column for "
+        "sums and reconciliation).",
+        required=False,
+    ),
     _f(
         "auth_required",
         "Boolean",
@@ -588,7 +556,17 @@ FEE_SCHEDULE = _spec(
     _f("fee_schedule_id", "Utf8", "Fee row identifier (TFEE_ prefix).", pk=True),
     _f("plan_id", "Utf8", "Plan of the fee.", fk="plan.plan_id"),
     _f("service_code", "Utf8", "Illustrative CPT-style service code."),
-    _f("allowed_amount", "Float64", "Hypothetical allowed amount (USD)."),
+    _f(
+        "allowed_amount",
+        "Float64",
+        "Hypothetical allowed amount (USD). Deprecated for arithmetic: use allowed_amount_cents.",
+    ),
+    _f(
+        "allowed_amount_cents",
+        "Int64",
+        "Hypothetical allowed amount in integer USD cents (exact; prefer this column for sums and "
+        "reconciliation).",
+    ),
     unique_keys=[["plan_id", "service_code"]],
     imperfections=[
         "Allowed amounts are hypothetical; no commercial contract data was available.",
@@ -1815,7 +1793,17 @@ CLAIM = _spec(
     _f("provider_id", "Utf8", "Rendering provider.", fk="provider.provider_id"),
     _f("plan_id", "Utf8", "Plan billed.", required=False, fk="plan.plan_id"),
     _f("service_date", "Date", "Date of service."),
-    _f("total_charge", "Float64", "Sum of claim-line charges (USD)."),
+    _f(
+        "total_charge",
+        "Float64",
+        "Sum of claim-line charges (USD). Deprecated for arithmetic: use total_charge_cents.",
+    ),
+    _f(
+        "total_charge_cents",
+        "Int64",
+        "Sum of claim-line charges in integer USD cents (exact; prefer this column for sums and "
+        "reconciliation).",
+    ),
     _f(
         "status",
         "Utf8",
@@ -1847,7 +1835,14 @@ CLAIM = _spec(
     _f(
         "open_balance",
         "Float64",
-        "Charge not yet resolved by payments, adjustments or write-offs.",
+        "Charge not yet resolved by payments, adjustments or write-offs. Deprecated for "
+        "arithmetic: use open_balance_cents.",
+    ),
+    _f(
+        "open_balance_cents",
+        "Int64",
+        "Charge not yet resolved by payments, adjustments or write-offs in integer USD cents "
+        "(exact; prefer this column for sums and reconciliation).",
     ),
     _f(
         "source_created_at",
@@ -1878,7 +1873,12 @@ CLAIM_LINE = _spec(
     _f("claim_id", "Utf8", "Owning claim.", fk="claim.claim_id"),
     _f("line_number", "Int32", "Line sequence within the claim."),
     _f("service_code", "Utf8", "Illustrative CPT-style code."),
-    _f("charge", "Float64", "Line charge (USD)."),
+    _f("charge", "Float64", "Line charge (USD). Deprecated for arithmetic: use charge_cents."),
+    _f(
+        "charge_cents",
+        "Int64",
+        "Line charge in integer USD cents (exact; prefer this column for sums and reconciliation).",
+    ),
     _f(
         "source_created_at",
         "DatetimeUTC",
@@ -1925,7 +1925,20 @@ CLAIM_EVENT = _spec(
             "written_off",
         ],
     ),
-    _f("amount", "Float64", "Monetary amount of the step, where applicable.", required=False),
+    _f(
+        "amount",
+        "Float64",
+        "Monetary amount of the step, where applicable. Deprecated for arithmetic: use "
+        "amount_cents.",
+        required=False,
+    ),
+    _f(
+        "amount_cents",
+        "Int64",
+        "Monetary amount of the step, where applicable in integer USD cents (exact; prefer this "
+        "column for sums and reconciliation).",
+        required=False,
+    ),
     _f(
         "reason_code",
         "Utf8",
@@ -1964,7 +1977,17 @@ REMITTANCE = _spec(
         "Payment method.",
         domain=["check", "eft"],
     ),
-    _f("total_amount", "Float64", "Total remitted (USD)."),
+    _f(
+        "total_amount",
+        "Float64",
+        "Total remitted (USD). Deprecated for arithmetic: use total_amount_cents.",
+    ),
+    _f(
+        "total_amount_cents",
+        "Int64",
+        "Total remitted in integer USD cents (exact; prefer this column for sums and "
+        "reconciliation).",
+    ),
     _f(
         "paid_at",
         "DatetimeUTC",
@@ -1992,7 +2015,17 @@ REMITTANCE_LINE = _spec(
     _f("remittance_line_id", "Utf8", "Line identifier (TRML_ prefix).", pk=True),
     _f("remittance_id", "Utf8", "Owning remittance.", fk="remittance.remittance_id"),
     _f("claim_id", "Utf8", "Claim being remitted.", fk="claim.claim_id"),
-    _f("paid_amount", "Float64", "Amount paid for the claim (USD)."),
+    _f(
+        "paid_amount",
+        "Float64",
+        "Amount paid for the claim (USD). Deprecated for arithmetic: use paid_amount_cents.",
+    ),
+    _f(
+        "paid_amount_cents",
+        "Int64",
+        "Amount paid for the claim in integer USD cents (exact; prefer this column for sums and "
+        "reconciliation).",
+    ),
     _f(
         "adjustment_group",
         "Utf8",
@@ -2016,8 +2049,29 @@ REMITTANCE_LINE = _spec(
             "CO-50",
         ],
     ),
-    _f("adjustment_amount", "Float64", "Adjusted-off amount (USD)."),
-    _f("patient_responsibility", "Float64", "Portion assigned to the patient (PR group)."),
+    _f(
+        "adjustment_amount",
+        "Float64",
+        "Adjusted-off amount (USD). Deprecated for arithmetic: use adjustment_amount_cents.",
+    ),
+    _f(
+        "adjustment_amount_cents",
+        "Int64",
+        "Adjusted-off amount in integer USD cents (exact; prefer this column for sums and "
+        "reconciliation).",
+    ),
+    _f(
+        "patient_responsibility",
+        "Float64",
+        "Portion assigned to the patient (PR group). Deprecated for arithmetic: use "
+        "patient_responsibility_cents.",
+    ),
+    _f(
+        "patient_responsibility_cents",
+        "Int64",
+        "Portion assigned to the patient (PR group) in integer USD cents (exact; prefer this "
+        "column for sums and reconciliation).",
+    ),
     _f(
         "recorded_at",
         "DatetimeUTC",
@@ -2041,7 +2095,17 @@ PATIENT_STATEMENT = _spec(
     _f("patient_statement_id", "Utf8", "Statement identifier (TPST_ prefix).", pk=True),
     _f("claim_id", "Utf8", "Claim being collected.", fk="claim.claim_id"),
     _f("patient_id", "Utf8", "Patient billed.", fk="patient.patient_id"),
-    _f("amount_due", "Float64", "Patient responsibility due (USD)."),
+    _f(
+        "amount_due",
+        "Float64",
+        "Patient responsibility due (USD). Deprecated for arithmetic: use amount_due_cents.",
+    ),
+    _f(
+        "amount_due_cents",
+        "Int64",
+        "Patient responsibility due in integer USD cents (exact; prefer this column for sums and "
+        "reconciliation).",
+    ),
     _f(
         "issued_at",
         "DatetimeUTC",
@@ -2077,7 +2141,12 @@ PATIENT_PAYMENT = _spec(
     ),
     _f("claim_id", "Utf8", "Claim being paid.", fk="claim.claim_id"),
     _f("patient_id", "Utf8", "Paying patient.", fk="patient.patient_id"),
-    _f("amount", "Float64", "Amount paid (USD)."),
+    _f("amount", "Float64", "Amount paid (USD). Deprecated for arithmetic: use amount_cents."),
+    _f(
+        "amount_cents",
+        "Int64",
+        "Amount paid in integer USD cents (exact; prefer this column for sums and reconciliation).",
+    ),
     _f(
         "paid_at",
         "DatetimeUTC",
@@ -2118,7 +2187,13 @@ REFUND = _spec(
         "Refund type.",
         domain=["payer_recoupment", "patient_credit"],
     ),
-    _f("amount", "Float64", "Amount refunded (USD)."),
+    _f("amount", "Float64", "Amount refunded (USD). Deprecated for arithmetic: use amount_cents."),
+    _f(
+        "amount_cents",
+        "Int64",
+        "Amount refunded in integer USD cents (exact; prefer this column for sums and "
+        "reconciliation).",
+    ),
     _f(
         "refunded_at",
         "DatetimeUTC",
@@ -2152,7 +2227,17 @@ WRITE_OFF = _spec(
         "Write-off reason.",
         domain=["timely_filing", "small_balance", "bad_debt"],
     ),
-    _f("amount", "Float64", "Amount written off (USD)."),
+    _f(
+        "amount",
+        "Float64",
+        "Amount written off (USD). Deprecated for arithmetic: use amount_cents.",
+    ),
+    _f(
+        "amount_cents",
+        "Int64",
+        "Amount written off in integer USD cents (exact; prefer this column for sums and "
+        "reconciliation).",
+    ),
     _f(
         "written_off_at",
         "DatetimeUTC",
@@ -2212,7 +2297,13 @@ CAMPAIGN_SPEND_DAILY = _spec(
     _f("campaign_spend_daily_id", "Utf8", "Spend row identifier (TCSD_ prefix).", pk=True),
     _f("campaign_id", "Utf8", "Campaign spending.", fk="campaign.campaign_id"),
     _f("spend_date", "Date", "Spend business date."),
-    _f("spend", "Float64", "Spend on the day (USD)."),
+    _f("spend", "Float64", "Spend on the day (USD). Deprecated for arithmetic: use spend_cents."),
+    _f(
+        "spend_cents",
+        "Int64",
+        "Spend on the day in integer USD cents (exact; prefer this column for sums and "
+        "reconciliation).",
+    ),
     _f(
         "occurred_at",
         "DatetimeUTC",

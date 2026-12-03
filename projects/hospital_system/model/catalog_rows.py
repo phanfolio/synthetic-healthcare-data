@@ -6,8 +6,11 @@ for snapshots per the catalog cadence, handled by the hooks).
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
+from zoneinfo import ZoneInfo
+
+from common.utilities.money import to_cents
 
 UNIT_TYPE_BY_DEPT = {
     "Emergency": "ed",
@@ -98,11 +101,29 @@ def _last_weekday(year: int, month: int, weekday: int) -> date:
     return d - timedelta(days=offset)
 
 
-def build_day0_rows(config: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
-    """The complete day-0 organization from the model config."""
+def build_day0_rows(
+    config: dict[str, Any], day0: date | None = None
+) -> dict[str, list[dict[str, Any]]]:
+    """The complete day-0 organization from the model config.
+
+    Snapshot-class rows carry ``source_created_at`` / ``source_updated_at``
+    (landing contract): the hire instant (09:00 local) for employees, else
+    the day-0 emission instant (08:00 local on ``day0``). Day 0 rows are
+    unchanged since creation, so updated equals created.
+    """
     rows: dict[str, list[dict[str, Any]]] = {}
     tz_name = config.get("home_timezone", "America/Chicago")
+    tz = ZoneInfo(tz_name)
+    day0 = day0 or date(2024, 12, 1)
     now = datetime(2024, 12, 1, 0, 0, tzinfo=UTC)
+    day0_at = datetime.combine(day0, time(8), tzinfo=tz).astimezone(UTC)
+
+    def _stamp(row: dict[str, Any], created: datetime | None = None) -> dict[str, Any]:
+        # Never later than the day-0 emission instant (extraction cutoff is after it).
+        created = min(created or day0_at, day0_at)
+        row["source_created_at"] = created
+        row["source_updated_at"] = created
+        return row
 
     # -- org_system: facilities, service lines, departments, cost centers ----
     facilities: list[dict[str, Any]] = []
@@ -115,14 +136,16 @@ def build_day0_rows(config: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
         facility_id = f"HFAC_{f_idx:08d}"
         n_dept_beds = sum(dept_specs[d]["mean_beds"] for d in fac["departments"])
         facilities.append(
-            {
-                "facility_id": facility_id,
-                "name": fac["name"],
-                "state": "IL",
-                "timezone": tz_name,
-                "licensed_beds": n_dept_beds,
-                "is_active": True,
-            }
+            _stamp(
+                {
+                    "facility_id": facility_id,
+                    "name": fac["name"],
+                    "state": "IL",
+                    "timezone": tz_name,
+                    "licensed_beds": n_dept_beds,
+                    "is_active": True,
+                }
+            )
         )
         for d_idx, dept_name in enumerate(fac["departments"], start=1):
             department_id = f"HDEP_{f_idx:02d}{d_idx:06d}"
@@ -137,30 +160,34 @@ def build_day0_rows(config: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
                 }
             )
             departments.append(
-                {
-                    "department_id": department_id,
-                    "facility_id": facility_id,
-                    "service_line_id": SERVICE_LINE_BY_DEPT[dept_name],
-                    "cost_center_id": cost_center_id,
-                    "name": f"{fac['name']} {dept_name}",
-                    "unit_type": unit_type,
-                    "licensed_beds": spec["mean_beds"],
-                }
+                _stamp(
+                    {
+                        "department_id": department_id,
+                        "facility_id": facility_id,
+                        "service_line_id": SERVICE_LINE_BY_DEPT[dept_name],
+                        "cost_center_id": cost_center_id,
+                        "name": f"{fac['name']} {dept_name}",
+                        "unit_type": unit_type,
+                        "licensed_beds": spec["mean_beds"],
+                    }
+                )
             )
             n_beds = spec["mean_beds"]
             bed_type = BED_TYPE_BY_DEPT[dept_name]
             for b in range(1, n_beds + 1):
                 isolation = b % 10 == 0  # every 10th bed isolation-capable
                 beds.append(
-                    {
-                        "bed_id": f"HBED_{f_idx:02d}{d_idx:02d}{b:05d}",
-                        "department_id": department_id,
-                        "room_number": f"{100 + d_idx * 10 + b // 2:03d}",
-                        "bed_type": bed_type,
-                        "is_physical": True,
-                        "is_licensed": True,
-                        "isolation_capable": isolation,
-                    }
+                    _stamp(
+                        {
+                            "bed_id": f"HBED_{f_idx:02d}{d_idx:02d}{b:05d}",
+                            "department_id": department_id,
+                            "room_number": f"{100 + d_idx * 10 + b // 2:03d}",
+                            "bed_type": bed_type,
+                            "is_physical": True,
+                            "is_licensed": True,
+                            "isolation_capable": isolation,
+                        }
+                    )
                 )
     # One root cost center per facility.
     for f_idx, fac in enumerate(config["facilities"], start=1):
@@ -252,17 +279,21 @@ def build_day0_rows(config: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
             emp_idx += 1
             employee_id = f"HEMP_{emp_idx:08d}"
             employment_type = "float" if k % 7 == 6 else "staff"
+            hire_date = date(2020, 1, 1) + timedelta(days=emp_idx * 3)
             employees.append(
-                {
-                    "employee_id": employee_id,
-                    "name": f"Staff {emp_idx:05d}",
-                    "role": "registered_nurse",
-                    "home_department_id": dept["department_id"],
-                    "employment_type": employment_type,
-                    "fte": 1.0,
-                    "hire_date": date(2020, 1, 1) + timedelta(days=emp_idx * 3),
-                    "term_date": None,
-                }
+                _stamp(
+                    {
+                        "employee_id": employee_id,
+                        "name": f"Staff {emp_idx:05d}",
+                        "role": "registered_nurse",
+                        "home_department_id": dept["department_id"],
+                        "employment_type": employment_type,
+                        "fte": 1.0,
+                        "hire_date": hire_date,
+                        "term_date": None,
+                    },
+                    datetime.combine(hire_date, time(9), tzinfo=tz).astimezone(UTC),
+                )
             )
             # Staff nurses are qualified for their home unit type; float pool
             # nurses pick up two adjacent competencies.
@@ -271,11 +302,13 @@ def build_day0_rows(config: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
                 quals.append("medsurg" if unit_type != "medsurg" else "telemetry")
             for qual in quals:
                 qualifications.append(
-                    {
-                        "employee_qualification_id": f"HQUA_{emp_idx:08d}{qual[:2]}",
-                        "employee_id": employee_id,
-                        "unit_type": qual,
-                    }
+                    _stamp(
+                        {
+                            "employee_qualification_id": f"HQUA_{emp_idx:08d}{qual[:2]}",
+                            "employee_id": employee_id,
+                            "unit_type": qual,
+                        }
+                    )
                 )
     # EVS staff per facility.
     for f_idx in range(1, len(config["facilities"]) + 1):
@@ -283,16 +316,19 @@ def build_day0_rows(config: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
             emp_idx += 1
             employee_id = f"HEMP_{emp_idx:08d}"
             employees.append(
-                {
-                    "employee_id": employee_id,
-                    "name": f"EVS {emp_idx:05d}",
-                    "role": "evs",
-                    "home_department_id": f"HDEP_{f_idx:02d}000001",
-                    "employment_type": "staff",
-                    "fte": 1.0,
-                    "hire_date": date(2020, 6, 1),
-                    "term_date": None,
-                }
+                _stamp(
+                    {
+                        "employee_id": employee_id,
+                        "name": f"EVS {emp_idx:05d}",
+                        "role": "evs",
+                        "home_department_id": f"HDEP_{f_idx:02d}000001",
+                        "employment_type": "staff",
+                        "fte": 1.0,
+                        "hire_date": date(2020, 6, 1),
+                        "term_date": None,
+                    },
+                    datetime.combine(date(2020, 6, 1), time(9), tzinfo=tz).astimezone(UTC),
+                )
             )
     rows["employee"] = employees
     rows["employee_qualification"] = qualifications
@@ -319,7 +355,9 @@ def build_day0_rows(config: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
                     "cost_center_id": dept["cost_center_id"],
                     "month": month,
                     "labor_budget": round(dept["licensed_beds"] * per_bed, 2),
+                    "labor_budget_cents": to_cents(round(dept["licensed_beds"] * per_bed, 2)),
                     "supplies_budget": round(dept["licensed_beds"] * supplies, 2),
+                    "supplies_budget_cents": to_cents(round(dept["licensed_beds"] * supplies, 2)),
                 }
             )
 

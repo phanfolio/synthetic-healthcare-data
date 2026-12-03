@@ -24,6 +24,7 @@ from common.simulation.kernel import (
     PRIORITY_SNAPSHOT,
 )
 from common.utilities.ids import IdAllocator
+from common.utilities.money import to_cents
 
 from ..catalog import ID_PREFIXES
 from .core import (
@@ -159,7 +160,8 @@ def _emit_encounter_image(ctx: Ctx, enc: dict[str, Any], now_us: int) -> None:
             "esi_level": enc["esi"] or None,
             "admit_dx": enc["admit_dx"],
             "discharge_dx": enc["discharge_dx"],
-            "discharge_disposition": enc["disposition"],
+            # Null until the encounter ends (the planned disposition is internal).
+            "discharge_disposition": enc["disposition"] if enc["occurred_to_us"] else None,
             "occurred_from": _dt(enc["registered_us"]),
             "occurred_to": _dt(enc["occurred_to_us"]) if enc["occurred_to_us"] else None,
             "status": enc["status"],
@@ -578,7 +580,7 @@ class HospitalFlows:
                 "esi_level": None,
                 "admit_dx": dx,
                 "discharge_dx": "",
-                "discharge_disposition": "",
+                "discharge_disposition": None,
                 "occurred_from": _dt(arrived_us),
                 "occurred_to": None,
                 "status": "registered",
@@ -775,6 +777,7 @@ class HospitalFlows:
             "priority": priority,
             "requested_us": now_us,
             "is_transfer": is_transfer,
+            "upd_us": now_us,  # last emitted source_updated_at (strictly increasing per PK)
         }
         ctx.state.meta[BED_QUEUE].append(request)
         ctx.emit(
@@ -886,6 +889,8 @@ class HospitalFlows:
         ctx.state.meta.setdefault("assignment", {})[f"{encounter_id}:{bed_id}"] = {
             "id": bed_assignment_id,
             "start_us": now_us,
+            "patient_id": enc["patient_id"],
+            "department_id": department_id,
         }
         _emit_request_assigned(ctx, request, bed, department_id, now_us)
         enc["status"] = "admitted"
@@ -924,6 +929,8 @@ class HospitalFlows:
             "order_us": 0,
             "status": "open",
             "barrier_ids": [],
+            "created_us": now_us,  # original creation instant (source_created_at)
+            "upd_us": now_us,  # last emitted source_updated_at
         }
         ctx.emit(
             "discharge_plan",
@@ -1391,7 +1398,7 @@ class HospitalFlows:
                     "esi_level": None,
                     "admit_dx": dx,
                     "discharge_dx": "",
-                    "discharge_disposition": "",
+                    "discharge_disposition": None,
                     "occurred_from": now,
                     "occurred_to": None,
                     "status": "registered",
@@ -1936,9 +1943,9 @@ def _close_bed_assignment(ctx: Ctx, encounter_id: str, bed_id: str, end_us: int)
         {
             "bed_assignment_id": assignment["id"],
             "encounter_id": encounter_id,
-            "patient_id": "",
+            "patient_id": assignment["patient_id"],
             "bed_id": bed_id,
-            "department_id": "",
+            "department_id": assignment["department_id"],
             "start_at": start,
             "end_at": end,
             "source_created_at": start,
@@ -1951,6 +1958,12 @@ def _emit_request_assigned(
     ctx: Ctx, request: dict[str, Any], bed: dict[str, Any], department_id: str, now_us: int
 ) -> None:
     ctx.transition("bed_request", request["bed_request_id"], "assigned")
+    # Strictly increase source_updated_at per PK: a request assigned in the same
+    # microsecond it was queued would otherwise reuse the insert's version.
+    # (Elective requests are born assigned, dated at their scheduled time.)
+    prev_us = request.get("upd_us")
+    upd_us = max(now_us, request["requested_us"] if prev_us is None else prev_us + 1)
+    request["upd_us"] = upd_us
     now = _dt(now_us)
     ctx.emit(
         "bed_request",
@@ -1968,7 +1981,7 @@ def _emit_request_assigned(
             "cancel_reason": None,
             "status": "assigned",
             "source_created_at": _dt(request["requested_us"]),
-            "source_updated_at": now,
+            "source_updated_at": _dt(upd_us),
         },
     )
 
@@ -2005,8 +2018,11 @@ def _emit_plan_image(
     ordered: bool = False,
     discharged: bool = False,
 ) -> None:
+    # Strictly increase source_updated_at per PK (bump 1 us on same-instant changes).
+    upd_us = max(now_us, plan["upd_us"] + 1)
+    plan["upd_us"] = upd_us
     now = _dt(now_us)
-    created = _dt(plan["med_ready_us"]) if plan["med_ready_us"] else now
+    created = _dt(plan["created_us"])
     ctx.emit(
         "discharge_plan",
         {
@@ -2019,7 +2035,7 @@ def _emit_plan_image(
             "discharged_at": now if discharged else None,
             "status": status or plan["status"],
             "source_created_at": created,
-            "source_updated_at": now,
+            "source_updated_at": _dt(upd_us),
         },
     )
     del medically_ready, ordered
@@ -2053,7 +2069,10 @@ def _emit_cleaning_image(
     started = _dt(request["started_us"]) if request["started_us"] else None
     now = _dt(now_us)
     gen = ctx.keyed("hs.evs.assignee", request["cleaning_request_id"])
-    evs_employee = f"HEMP_{int(gen.integers(90000, 99999)):08d}"
+    # Pick a real EVS employee of the bed's facility (emitted on day 0).
+    facility_id = ctx.state.meta["beds"][request["bed_id"]]["facility_id"]
+    pool = ctx.state.meta["evs_by_facility"][facility_id]
+    evs_employee = pool[int(gen.integers(0, len(pool)))]
     ctx.emit(
         "cleaning_request",
         {
@@ -2195,6 +2214,8 @@ def _emit_charge(
     if not encounter_id:
         return
     now = _dt(now_us)
+    quantity = 1
+    unit_cents = to_cents(round(amount, 2)) or 0
     ctx.emit(
         "encounter_charge",
         {
@@ -2204,9 +2225,12 @@ def _emit_charge(
             "bed_type": bed_type,
             "service_date": ctx.day,
             "code": f"RB-{bed_type}" if charge_type == "room_board" else "PRC-STD",
-            "quantity": 1,
+            "quantity": quantity,
             "unit_charge": round(amount, 2),
+            "unit_charge_cents": unit_cents,
             "total_charge": round(amount, 2),
+            # total cents is quantity x unit cents (exact).
+            "total_charge_cents": quantity * unit_cents,
             "occurred_at": now,
             "recorded_at": now + timedelta(minutes=_lag_minutes(ctx, "hs.fin.lag", charge_type)),
         },
@@ -2234,6 +2258,7 @@ def _emit_cost(
             "hours": round(hours, 2),
             "rate": round(rate, 4),
             "cost": cost,
+            "cost_cents": to_cents(cost),
             "occurred_at": now,
             "recorded_at": now + timedelta(minutes=_lag_minutes(ctx, "hs.fin.lag", cost_type)),
         },

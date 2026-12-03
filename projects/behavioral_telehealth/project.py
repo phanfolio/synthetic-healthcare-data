@@ -12,6 +12,7 @@ from common.config.models import ProjectRunConfig
 from common.engine.engine import Ctx, Emissions, Engine
 from common.simulation.rng import RNGManager
 from common.utilities.ids import IdAllocator
+from common.utilities.money import to_cents
 
 from .catalog import ID_PREFIXES, TELEHEALTH_CATALOG
 from .model.core import (
@@ -150,6 +151,11 @@ def init_state(ctx: Ctx, run_config: ProjectRunConfig) -> Emissions:
                     "visit_limit": None,
                 }
             )
+            allowed_amount = round(
+                float(gen_seed.uniform(120, 320))
+                * (1.0 if plan["plan_type"] != "medicaid_mco" else 0.8),
+                2,
+            )
             fees.append(
                 {
                     "fee_schedule_id": IdAllocator(
@@ -157,11 +163,8 @@ def init_state(ctx: Ctx, run_config: ProjectRunConfig) -> Emissions:
                     ).next_id(),
                     "plan_id": plan["plan_id"],
                     "service_code": f"908{3 + services.index(service)}",
-                    "allowed_amount": round(
-                        float(gen_seed.uniform(120, 320))
-                        * (1.0 if plan["plan_type"] != "medicaid_mco" else 0.8),
-                        2,
-                    ),
+                    "allowed_amount": allowed_amount,
+                    "allowed_amount_cents": to_cents(allowed_amount),
                 }
             )
     rows["plan_coverage_rule"] = rules
