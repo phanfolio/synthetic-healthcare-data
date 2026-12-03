@@ -1,6 +1,6 @@
 # Synthetic Healthcare Data
 
-**Realistic, made-up healthcare data, built to be a little messy on purpose.** Two pretend healthcare
+**Realistic, made-up healthcare data, built to be a little messy on purpose.** Three pretend healthcare
 organizations are simulated one day at a time, and the records their software would produce are
 delivered as dated files, with the flaws real systems have: duplicates, blanks, and late records.
 
@@ -20,13 +20,13 @@ Nobody in this data is real. Every patient, provider, and hospital is invented.
  run file        saved state          one set per system              ledger kept      checks        batches + clean copy
 ```
 
-## The two organizations
+## The three organizations
 
-| | Hospital system | Behavioral telehealth |
-|---|---|---|
-| **What it is** | Three hospitals with about 530 beds in total | An outpatient mental-health practice that sees patients by video in five states |
-| **What happens** | Emergency visits, admissions, bed assignments, discharges, staffing, and costs | Patients sign up, get matched with a provider, book, attend or miss the visit, and the practice bills insurance |
-| **Delivered so far** | About two years of daily data | About one year of daily data, 100 providers, and roughly 15,000 patients |
+| | Hospital system | Behavioral telehealth | Dental outpatient |
+|---|---|---|---|
+| **What it is** | Three hospitals with about 530 beds in total | An outpatient mental-health practice that sees patients by video in five states | 17 general-dentistry clinics across 5 Texas regions |
+| **What happens** | Emergency visits, admissions, bed assignments, discharges, staffing, and costs | Patients sign up, get matched with a provider, book, attend or miss the visit, and the practice bills insurance | Hygiene recalls, exams, treatment plans, restorative bookings, insurance claims, patient checkout estimates, adjustments, payment allocations, and overpayment refunds |
+| **Delivered so far** | About two years of daily data | About one year of daily data, 100 providers, and roughly 15,000 patients | 18 months of daily data |
 
 ## Design in one minute
 

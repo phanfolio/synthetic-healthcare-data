@@ -29,3 +29,6 @@ reference_data/sources/*
 !reference_data/sources/.gitkeep
 reference_data/downloads/
 site/
+
+# Test fixture (not Synthea runtime output)
+!tests/fixtures/synthea/

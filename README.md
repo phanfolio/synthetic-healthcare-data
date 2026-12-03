@@ -4,7 +4,7 @@
 
 **Realistic, made-up healthcare data, built to be a little messy on purpose.**
 
-This project creates two pretend healthcare organizations on a computer and records
+This project creates three pretend healthcare organizations on a computer and records
 everything that "happens" to them, one day at a time: patients arriving, beds filling up,
 nurses working shifts, appointments being booked, insurance claims being paid or denied.
 It then hands that activity over as the files a real organization's software would
@@ -23,14 +23,14 @@ suspiciously clean.
 This project fills that gap. Think of it as a flight simulator for data teams: a safe
 place to practice on something that behaves like the real thing.
 
-## The two pretend organizations
+## The three pretend organizations
 
-|  | Hospital system | Behavioral telehealth |
-|---|---|---|
-| **What it is** | Three hospitals with about 530 beds in total | An outpatient mental-health practice that sees patients by video in five states |
-| **What happens** | Emergency visits, admissions, bed assignments, discharges, staffing, and costs | Patients sign up, get matched with a provider, book a visit, attend or miss it, and the practice bills insurance |
-| **Realistic wrinkles** | Patients waiting in the ER for a bed, people leaving before being seen, scheduled surgeries, nurses calling out sick, planned bed closures | Providers licensed only in certain states, insurance networks, limited appointment slots, cancellations, no-shows, denied claims |
-| **Delivered so far** | About two years of daily data | About one year of daily data, 100 providers, and roughly 15,000 patients |
+|  | Hospital system | Behavioral telehealth | Dental outpatient |
+|---|---|---|---|
+| **What it is** | Three hospitals with about 530 beds in total | An outpatient mental-health practice that sees patients by video in five states | 17 general-dentistry clinics across 5 Texas regions |
+| **What happens** | Emergency visits, admissions, bed assignments, discharges, staffing, and costs | Patients sign up, get matched with a provider, book a visit, attend or miss it, and the practice bills insurance | Hygiene recalls, exams, treatment plans, restorative bookings, insurance claims, patient checkout estimates, adjustments, payment allocations, and overpayment refunds |
+| **Realistic wrinkles** | Patients waiting in the ER for a bed, people leaving before being seen, scheduled surgeries, nurses calling out sick, planned bed closures | Providers licensed only in certain states, insurance networks, limited appointment slots, cancellations, no-shows, denied claims | No-shows and cancellations, denied claims, lapsed hygiene recalls, effective-dated region reassignments, and two new locations opening mid-stream |
+| **Delivered so far** | About two years of daily data | About one year of daily data, 100 providers, and roughly 15,000 patients | 18 months of daily data |
 
 ## How it works
 
@@ -209,8 +209,9 @@ uv run python -m scripts.shd report --run projects/hospital_system/run.yaml
 
 In order: set up the hospital, simulate every day up to yesterday, show where it stands,
 and write the `HANDOFF.md` report. Use `projects/behavioral_telehealth/run.yaml` to run the
-telehealth practice instead. Scheduling this to run daily, and storing results in the
-cloud, is covered in [docs/guides/running-daily.md](docs/guides/running-daily.md).
+telehealth practice, or `projects/dental_outpatient/run.yaml` for the dental practice. Scheduling
+this to run daily, and storing results in the cloud, is covered in
+[docs/guides/running-daily.md](docs/guides/running-daily.md).
 
 ---
 
@@ -235,7 +236,8 @@ synthetic-healthcare-data/
 │   └── utilities/              #   IDs, time helpers, reference-data loading
 ├── projects/                   # one folder per simulated organization
 │   ├── hospital_system/        #   catalog, run.yaml, config/, model/ (the daily rules)
-│   └── behavioral_telehealth/  #   catalog, run.yaml, config/, model/ (the daily rules)
+│   ├── behavioral_telehealth/  #   catalog, run.yaml, config/, model/ (the daily rules)
+│   └── dental_outpatient/      #   catalog, run.yaml, config/, model/ (the daily rules)
 ├── scripts/                    # shd.py (command-line tool), calibration, benchmarks
 ├── tests/                      # engine/, hospital/, telehealth/, fixtures/ (small configs)
 ├── validation/                 # business-question SQL run against the delivered data

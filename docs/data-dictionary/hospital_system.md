@@ -466,7 +466,8 @@ Every delivered row also carries bookkeeping columns (`_batch_id`, `_delivery_se
 | `department_id` | Utf8 | yes | FK -> department.department_id |  |  | yes | Department that used agency staff. |
 | `invoice_date` | Date | yes |  |  |  | yes | Invoice business date. |
 | `hours` | Float64 | yes |  |  |  | yes | Agency hours billed. |
-| `amount` | Float64 | yes |  |  |  | yes | Invoice amount (hours x premium rate). |
+| `amount` | Float64 | yes |  |  |  | yes | Invoice amount (hours x premium rate). Deprecated for arithmetic: use amount_cents. |
+| `amount_cents` | Int64 | yes |  |  |  | yes | Invoice amount (hours x premium rate) in integer USD cents (exact; prefer this column for sums and reconciliation). |
 | `occurred_at` | DatetimeUTC | yes |  |  | occurred | no | Service-week end instant. |
 | `recorded_at` | DatetimeUTC | yes |  |  | recorded | no | When finance recorded the invoice. |
 
@@ -485,8 +486,10 @@ Every delivered row also carries bookkeeping columns (`_batch_id`, `_delivery_se
 | `department_budget_id` | Utf8 | yes | PK |  |  | yes | Budget row identifier (HBDG_ prefix). |
 | `cost_center_id` | Utf8 | yes | FK -> cost_center.cost_center_id |  |  | yes | Budgeted cost center. |
 | `month` | Date | yes |  |  |  | yes | First day of the budget month. |
-| `labor_budget` | Float64 | yes |  |  |  | yes | Hypothetical monthly labor budget (USD). |
-| `supplies_budget` | Float64 | yes |  |  |  | yes | Hypothetical monthly supplies budget (USD). |
+| `labor_budget` | Float64 | yes |  |  |  | yes | Hypothetical monthly labor budget (USD). Deprecated for arithmetic: use labor_budget_cents. |
+| `labor_budget_cents` | Int64 | yes |  |  |  | yes | Hypothetical monthly labor budget in integer USD cents (exact; prefer this column for sums and reconciliation). |
+| `supplies_budget` | Float64 | yes |  |  |  | yes | Hypothetical monthly supplies budget (USD). Deprecated for arithmetic: use supplies_budget_cents. |
+| `supplies_budget_cents` | Int64 | yes |  |  |  | yes | Hypothetical monthly supplies budget in integer USD cents (exact; prefer this column for sums and reconciliation). |
 
 ### `encounter_charge`
 
@@ -507,8 +510,10 @@ Every delivered row also carries bookkeeping columns (`_batch_id`, `_delivery_se
 | `service_date` | Date | yes |  |  |  | yes | Business date the charge belongs to. |
 | `code` | Utf8 | yes |  |  |  | yes | Charge-master code (hypothetical). |
 | `quantity` | Int32 | yes |  |  |  | yes | Units charged. |
-| `unit_charge` | Float64 | yes |  |  |  | yes | Hypothetical unit price from the charge master. |
-| `total_charge` | Float64 | yes |  |  |  | yes | quantity x unit_charge. |
+| `unit_charge` | Float64 | yes |  |  |  | yes | Hypothetical unit price from the charge master. Deprecated for arithmetic: use unit_charge_cents. |
+| `unit_charge_cents` | Int64 | yes |  |  |  | yes | Hypothetical unit price from the charge master in integer USD cents (exact; prefer this column for sums and reconciliation). |
+| `total_charge` | Float64 | yes |  |  |  | yes | quantity x unit_charge. Deprecated for arithmetic: use total_charge_cents. |
+| `total_charge_cents` | Int64 | yes |  |  |  | yes | quantity x unit_charge in integer USD cents (exact; prefer this column for sums and reconciliation). |
 | `occurred_at` | DatetimeUTC | yes |  |  | occurred | no | When the charged service occurred. |
 | `recorded_at` | DatetimeUTC | yes |  |  | recorded | no | When finance recorded the charge. |
 
@@ -528,7 +533,8 @@ Every delivered row also carries bookkeeping columns (`_batch_id`, `_delivery_se
 | `cost_center_id` | Utf8 | yes | FK -> cost_center.cost_center_id |  |  | yes | Charged cost center. |
 | `month` | Date | yes |  |  |  | yes | First day of the expense month. |
 | `account` | Utf8 | yes |  | labor_regular, labor_overtime, labor_agency, supplies, other |  | yes | GL account bucket. |
-| `amount` | Float64 | yes |  |  |  | yes | Actual expense (USD). |
+| `amount` | Float64 | yes |  |  |  | yes | Actual expense (USD). Deprecated for arithmetic: use amount_cents. |
+| `amount_cents` | Int64 | yes |  |  |  | yes | Actual expense in integer USD cents (exact; prefer this column for sums and reconciliation). |
 | `occurred_at` | DatetimeUTC | yes |  |  | occurred | no | Month-close instant the GL entry represents. |
 | `recorded_at` | DatetimeUTC | yes |  |  | recorded | no | When the GL extract was taken. |
 
@@ -551,7 +557,8 @@ Every delivered row also carries bookkeeping columns (`_batch_id`, `_delivery_se
 | `cost_type` | Utf8 | yes |  | regular, overtime, agency |  | yes | Pay category. |
 | `hours` | Float64 | yes |  |  |  | yes | Paid hours. |
 | `rate` | Float64 | yes |  |  |  | yes | Base hourly rate applied. |
-| `cost` | Float64 | yes |  |  |  | yes | Total cost (hours x rate x multiplier). |
+| `cost` | Float64 | yes |  |  |  | yes | Total cost (hours x rate x multiplier). Deprecated for arithmetic: use cost_cents. |
+| `cost_cents` | Int64 | yes |  |  |  | yes | Total cost (hours x rate x multiplier) in integer USD cents (exact; prefer this column for sums and reconciliation). |
 | `occurred_at` | DatetimeUTC | yes |  |  | occurred | no | When the worked shift ended. |
 | `recorded_at` | DatetimeUTC | yes |  |  | recorded | no | When finance recorded the cost. |
 

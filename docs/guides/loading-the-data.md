@@ -63,6 +63,16 @@ tables should match `shd truth` exactly. With flaws on, they may differ only on 
 [flaw ledger](../concepts/defects.md#the-defect-ledger) lists. That is how this project checks
 its own reference loader, described in [How the data is checked](../concepts/validation.md).
 
+## Money columns
+
+In the hospital and behavioral-telehealth projects, every money amount comes as two columns: the
+original Float64 dollars (for example `total_charge`) and an exact Int64 `total_charge_cents`.
+Sum, compare and reconcile on the `_cents` columns, because adding floats drifts by fractions of a
+cent. Where a total is defined by its parts (a remittance total is the sum of its lines), the
+`_cents` total equals the sum of the part cents exactly, so it can differ by one cent from rounding
+the float total. The dental project already stores integer cents. The Float64 columns are kept for
+backward compatibility and will be removed in a future major version.
+
 ## Monitor freshness with `_extracted_at`
 
 If you alert on stale data, use `_extracted_at`, not event times. Late and delayed rows legitimately carry

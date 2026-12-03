@@ -1,6 +1,6 @@
 # Business processes — behavioral telehealth
 
-Each diagram shows the stages one kind of record moves through, such as a bed going from available to occupied to dirty to cleaning. An arrow is an allowed move. If the simulation ever tries a move that is not drawn here, the run stops with an error instead of producing impossible data.
+Each diagram shows the stages one kind of record moves through, such as a claim going from draft to submitted to paid. An arrow is an allowed move. If the simulation ever tries a move that is not drawn here, the run stops with an error instead of producing impossible data.
 
 ## `appointment` lifecycle
 
