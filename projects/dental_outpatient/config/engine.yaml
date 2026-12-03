@@ -1,0 +1,308 @@
+# Dental outpatient engine parameters (M1: organization + reference data).
+#
+# Every leaf is documented in config/assumptions.yaml (ADR-014). All values are
+# synthetic design choices for a fictional multi-location dental group; none
+# reflect any real organization's fees, staffing, hours or targets.
+home_timezone: America/Chicago
+
+organization:
+  state: TX
+  # Region display names; facilities reference them by key.
+  regions:
+    - {key: north, name: North}
+    - {key: central, name: Central}
+    - {key: west, name: West}
+    - {key: east, name: East}
+    - {key: south, name: South}
+  # Days before opening that a new location is announced in the source
+  # systems (facility row with status 'planned').
+  announce_days_before_open: 120
+  # Facilities in id order (DFAC_00000001 = first entry). `opening_date`
+  # before the simulation start means the location is already open on day 0.
+  facilities:
+    - {key: cedar_ridge, name: Cedar Ridge Dental Studio, city: Cedar Ridge, region: north, operatories: 10, hours: extended, opening_date: 2016-03-07}
+    - {key: maple_crossing, name: Maple Crossing Dental Studio, city: Maple Crossing, region: north, operatories: 8, hours: saturday, opening_date: 2018-09-10}
+    - {key: northpoint, name: Northpoint Dental Studio, city: Northpoint, region: north, operatories: 8, hours: standard, opening_date: 2020-01-13}
+    - {key: union_square, name: Union Square Dental Studio, city: Union Square, region: central, operatories: 12, hours: extended, opening_date: 2014-05-05}
+    - {key: elm_street, name: Elm Street Dental Studio, city: Elm Street, region: central, operatories: 9, hours: standard, opening_date: 2017-02-06}
+    - {key: riverside, name: Riverside Dental Studio, city: Riverside, region: central, operatories: 8, hours: saturday, opening_date: 2019-06-03}
+    - {key: sagebrush, name: Sagebrush Dental Studio, city: Sagebrush, region: west, operatories: 8, hours: standard, opening_date: 2017-08-14}
+    - {key: canyon_park, name: Canyon Park Dental Studio, city: Canyon Park, region: west, operatories: 7, hours: saturday, opening_date: 2021-04-05}
+    - {key: prairie_oaks, name: Prairie Oaks Dental Studio, city: Prairie Oaks, region: west, operatories: 9, hours: extended, opening_date: 2015-10-12}
+    - {key: lakeview, name: Lakeview Dental Studio, city: Lakeview, region: east, operatories: 8, hours: standard, opening_date: 2016-11-07}
+    - {key: pecan_grove, name: Pecan Grove Dental Studio, city: Pecan Grove, region: east, operatories: 7, hours: standard, opening_date: 2022-03-07}
+    - {key: harbor_point, name: Harbor Point Dental Studio, city: Harbor Point, region: east, operatories: 10, hours: extended, opening_date: 2015-01-12}
+    - {key: bluebonnet, name: Bluebonnet Dental Studio, city: Bluebonnet, region: south, operatories: 9, hours: saturday, opening_date: 2016-06-06}
+    - {key: southgate, name: Southgate Dental Studio, city: Southgate, region: south, operatories: 8, hours: standard, opening_date: 2018-01-08}
+    - {key: copper_hill, name: Copper Hill Dental Studio, city: Copper Hill, region: south, operatories: 7, hours: standard, opening_date: 2020-08-03}
+    # New locations opening during the history (ramp-up analysis).
+    - {key: stonebridge, name: Stonebridge Dental Studio, city: Stonebridge, region: north, operatories: 8, hours: saturday, opening_date: 2026-02-02}
+    - {key: timber_creek, name: Timber Creek Dental Studio, city: Timber Creek, region: west, operatories: 7, hours: standard, opening_date: 2026-07-06}
+  # Effective-dated region reassignments (slowly changing dimension demo).
+  region_changes:
+    - {facility: riverside, to_region: west, effective: 2026-03-01, announce_days_before: 14}
+  # Weekly opening hours per profile; weekday 0 = Monday. Closed days omitted.
+  hours_profiles:
+    standard:
+      - {weekday: 0, open: "08:00", close: "17:00"}
+      - {weekday: 1, open: "08:00", close: "17:00"}
+      - {weekday: 2, open: "08:00", close: "17:00"}
+      - {weekday: 3, open: "08:00", close: "17:00"}
+      - {weekday: 4, open: "08:00", close: "16:00"}
+    saturday:
+      - {weekday: 0, open: "08:00", close: "17:00"}
+      - {weekday: 1, open: "08:00", close: "17:00"}
+      - {weekday: 2, open: "08:00", close: "17:00"}
+      - {weekday: 3, open: "08:00", close: "17:00"}
+      - {weekday: 4, open: "08:00", close: "16:00"}
+      - {weekday: 5, open: "08:00", close: "13:00"}
+    extended:
+      - {weekday: 0, open: "07:00", close: "19:00"}
+      - {weekday: 1, open: "07:00", close: "19:00"}
+      - {weekday: 2, open: "07:00", close: "19:00"}
+      - {weekday: 3, open: "07:00", close: "19:00"}
+      - {weekday: 4, open: "08:00", close: "17:00"}
+      - {weekday: 5, open: "08:00", close: "14:00"}
+  # Observed clinic closures (fixed-date holidays shift Sat->Fri, Sun->Mon).
+  holidays: [new_years_day, memorial_day, independence_day, labor_day, thanksgiving, day_after_thanksgiving, christmas_day]
+  holiday_years_ahead: 2
+
+# Synthetic procedure taxonomy. Codes are internal and deliberately unrelated
+# to any licensed dental code set. Fees are a fictional list ("UCR") price.
+procedures:
+  - {code: DIA-01, name: Comprehensive oral exam, category: diagnostic, minutes: 20, fee: 9500, roles: [dentist]}
+  - {code: DIA-02, name: Periodic oral exam, category: diagnostic, minutes: 10, fee: 6000, roles: [dentist]}
+  - {code: DIA-03, name: Limited problem-focused exam, category: diagnostic, minutes: 15, fee: 8500, roles: [dentist]}
+  - {code: DIA-11, name: Full-mouth radiograph series, category: diagnostic, minutes: 20, fee: 15000, roles: [hygienist, dental_assistant]}
+  - {code: DIA-12, name: Bitewing radiographs, category: diagnostic, minutes: 10, fee: 7000, roles: [hygienist, dental_assistant]}
+  - {code: PRV-01, name: Adult prophylaxis (cleaning), category: preventive, minutes: 45, fee: 11000, roles: [hygienist]}
+  - {code: PRV-02, name: Child prophylaxis (cleaning), category: preventive, minutes: 30, fee: 8000, roles: [hygienist]}
+  - {code: PRV-11, name: Fluoride varnish, category: preventive, minutes: 5, fee: 4000, roles: [hygienist, dental_assistant]}
+  - {code: PRV-21, name: Sealant per tooth, category: preventive, minutes: 10, fee: 5500, roles: [hygienist]}
+  - {code: RES-01, name: Composite filling one surface, category: restorative, minutes: 45, fee: 19000, roles: [dentist]}
+  - {code: RES-02, name: Composite filling multiple surfaces, category: restorative, minutes: 60, fee: 27000, roles: [dentist]}
+  - {code: PRS-01, name: Ceramic crown, category: prosthodontic, minutes: 90, fee: 125000, roles: [dentist]}
+  - {code: END-01, name: Root canal molar, category: endodontic, minutes: 90, fee: 110000, roles: [dentist]}
+  - {code: PER-01, name: Scaling and root planing per quadrant, category: periodontic, minutes: 60, fee: 25000, roles: [hygienist]}
+  - {code: PER-02, name: Periodontal maintenance, category: periodontic, minutes: 50, fee: 14000, roles: [hygienist]}
+  - {code: SRG-01, name: Simple extraction, category: oral_surgery, minutes: 30, fee: 17000, roles: [dentist]}
+  - {code: SRG-02, name: Surgical extraction, category: oral_surgery, minutes: 60, fee: 30000, roles: [dentist]}
+  - {code: IMP-01, name: Implant placement, category: implant, minutes: 120, fee: 230000, roles: [dentist]}
+  - {code: URG-01, name: Palliative emergency treatment, category: urgent, minutes: 30, fee: 13000, roles: [dentist]}
+
+# Payers and their contracted fee level as a share of the list fee.
+# `financial_class` is the raw billing-system code; downstream reference
+# tables map it to a governed payer category.
+payers:
+  - {name: Summit Dental PPO, financial_class: PPO, fee_factor: 0.72, not_covered: []}
+  - {name: Keystone Dental PPO, financial_class: PPO, fee_factor: 0.66, not_covered: []}
+  - {name: Harbor Mutual Dental PPO, financial_class: PPO, fee_factor: 0.62, not_covered: [IMP-01]}
+  - {name: Pioneer Dental HMO, financial_class: DHMO, fee_factor: 0.45, not_covered: [IMP-01]}
+  - {name: State Medicaid Dental, financial_class: MCD, fee_factor: 0.40, not_covered: [IMP-01, PRS-01]}
+  - {name: Self-pay, financial_class: CASH, fee_factor: 1.0, not_covered: []}
+fee_schedule_effective_from: 2025-01-01
+
+# Monthly location targets (budget). Derived only from planning assumptions,
+# never from simulated results, so genuine target misses can occur.
+targets:
+  # Next calendar year's budget is published on this month-day.
+  publish_month_day: "12-01"
+  publish_hour_local: 9
+  planned_visits_per_operatory_hour: 0.21
+  planned_production_per_visit: 29600
+  planned_collection_ratio: 0.635
+  planned_new_patient_share: 0.14
+  annual_growth: 1.04
+  facility_noise_sd: 0.03
+  # Planning seasonality, January..December.
+  monthly_factors: [0.97, 0.98, 1.03, 1.01, 1.00, 1.01, 1.02, 1.06, 0.99, 1.01, 0.96, 0.92]
+  # Share of steady-state volume for a new location, by month since opening.
+  ramp_by_month: [0.35, 0.50, 0.62, 0.72, 0.80, 0.86, 0.90, 0.94, 0.97, 1.00]
+
+# Synthetic people (provider names now; patients from M3). Name pools come
+# from a seeded Faker; nothing here correlates attributes with outcomes.
+demographics:
+  locale: en_US
+  sex: {M: 0.49, F: 0.51}
+  race: {White: 0.40, Hispanic: 0.40, Black: 0.12, Asian: 0.06, Other: 0.02}
+  age_groups:
+    - {label: child, min: 3, max: 17, weight: 0.22}
+    - {label: adult, min: 18, max: 64, weight: 0.63}
+    - {label: senior, min: 65, max: 90, weight: 0.15}
+
+# Providers, weekly schedules, published availability, time off, turnover.
+workforce:
+  # Roster size per location, from its operatory (chair) count.
+  per_operatory: {dentist: 0.25, hygienist: 0.34}
+  assistants_per_dentist: 1.5
+  part_time_share: {dentist: 0.20, hygienist: 0.35, dental_assistant: 0.20}
+  days_per_week: {full_time: 4, part_time: 3}
+  # Relative chance of each weekday being in a provider's pattern (Mon..Sun).
+  weekday_weights: [1.0, 1.0, 1.0, 1.0, 0.9, 0.5, 0.0]
+  max_shift_hours: 10
+  break_minutes: 60
+  break_min_shift_hours: 6
+  # Share of dentists who split their week across two locations in a region.
+  float_share_dentist: 0.15
+  availability_horizon_days: 42
+  publish_hour_local: 6
+  initial_tenure_years_max: 12
+  annual_turnover: {dentist: 0.10, hygienist: 0.18, dental_assistant: 0.30}
+  resignation_notice_days: 14
+  vacancy_days: {dentist: [45, 120], hygienist: [30, 75], dental_assistant: [14, 45]}
+  offer_lead_days: 14
+  new_location:
+    hire_lead_days: 21
+    initial_staffing_share: 0.6
+    full_staffing_month: 4
+  time_off:
+    vacation_days_per_year: 10
+    vacation_block_days: [2, 5]
+    vacation_lead_days: [14, 90]
+    training_days_per_year: 2
+    training_lead_days: [21, 60]
+    sick_days_per_year: 4
+    working_days_per_year: 200
+
+# Patients: the day-0 panel and the hidden behavioural traits (latent truth).
+patients:
+  panel_per_operatory: 300
+  last_visit_days_max: 240
+  registered_years_max: 8
+  # Primary payer mix, aligned with `payers` (same order).
+  payer_weights: [0.25, 0.20, 0.15, 0.10, 0.12, 0.18]
+  no_show_propensity_beta: [2.0, 8.0]
+  recall_compliance_beta: [7.2, 2.4]
+
+# Demand, booking rules and request channels.
+scheduling:
+  grid_minutes: 10
+  appointment_minutes: {new_patient: 60, hygiene_recall: 60, urgent: 40, restorative: 60}
+  appointment_role: {new_patient: hygienist, hygiene_recall: hygienist, urgent: dentist, restorative: dentist}
+  new_patients_per_operatory_day: 0.32
+  urgent_per_operatory_day: 0.18
+  urgent_existing_patient_share: 0.7
+  # Request volume by weekday (Mon..Sun) and month (Jan..Dec).
+  weekday_factors: [1.15, 1.05, 1.0, 1.0, 0.9, 0.45, 0.3]
+  monthly_factors: [1.05, 1.0, 1.02, 1.0, 0.98, 0.97, 1.02, 1.08, 0.98, 1.0, 0.95, 0.9]
+  request_hours: [7, 19]
+  earliest_offset_days: {new_patient: 1, hygiene_recall: 1, urgent: 0, restorative: 2}
+  max_wait_days: {new_patient: [10, 35], hygiene_recall: [14, 42], urgent: [0, 2], restorative: [14, 42]}
+  same_day_lead_minutes: 30
+  channels:
+    new_patient: {phone: 0.5, web: 0.5}
+    hygiene_recall: {recall_outreach: 0.6, phone: 0.3, web: 0.1}
+    urgent: {phone: 0.8, walk_in: 0.2}
+    restorative: {treatment_plan: 0.85, phone: 0.15}
+
+# Appointment outcomes. No-show probability multiplies these factors.
+attendance:
+  confirm_days_before: 2
+  confirm_rate: 0.75
+  cancel_rate: 0.10
+  reschedule_share: 0.6
+  reschedule_delay_days: [1, 14]
+  no_show_base: 0.07
+  no_show_lead_per_day: 0.006
+  no_show_confirmed_multiplier: 0.5
+  no_show_weekday_factors: [1.3, 1.0, 0.9, 1.0, 1.3, 0.8, 1.0]
+  no_show_max: 0.6
+  # Per-location multipliers (facility key -> factor); empty = all 1.0.
+  facility_no_show_multiplier: {}
+  arrive_minutes_before: 10
+
+# Six-month hygiene recall loop.
+recall:
+  interval_days: 182
+  request_lead_days: [0, 28]
+  retry_days: 14
+  lapse_after_days: 90
+
+# Clinical visit templates, exam findings, treatment-plan acceptance and restorative booking (M4).
+clinical:
+  chart_close_lag_minutes: [5, 45]
+  perio_patient_share: 0.18
+  exam_codes: [DIA-01, DIA-02, DIA-03]
+  visit_templates:
+    hygiene_recall:
+      - {code: DIA-02, probability: 0.95, quantity: 1}
+      - {code: PRV-01, probability: 1.0, quantity: 1, age_groups: [adult, senior], non_perio_only: true}
+      - {code: PRV-02, probability: 1.0, quantity: 1, age_groups: [child]}
+      - {code: PER-02, probability: 1.0, quantity: 1, age_groups: [adult, senior], perio_only: true}
+      - {code: DIA-12, probability: 0.50, quantity: 1}
+      - {code: PRV-11, probability: 0.60, quantity: 1, age_groups: [child]}
+      - {code: PRV-21, probability: 0.25, quantity: 2, age_groups: [child]}
+    new_patient:
+      - {code: DIA-01, probability: 1.0, quantity: 1}
+      - {code: DIA-11, probability: 0.85, quantity: 1, age_groups: [adult, senior]}
+      - {code: DIA-12, probability: 0.90, quantity: 1, age_groups: [child]}
+      - {code: PRV-01, probability: 0.90, quantity: 1, age_groups: [adult, senior]}
+      - {code: PRV-02, probability: 0.95, quantity: 1, age_groups: [child]}
+      - {code: PRV-11, probability: 0.65, quantity: 1, age_groups: [child]}
+    urgent:
+      - {code: DIA-03, probability: 1.0, quantity: 1}
+      - {code: URG-01, probability: 0.85, quantity: 1}
+      - {code: DIA-12, probability: 0.60, quantity: 1}
+  findings:
+    - {code: END-01, probability: 0.05, max_quantity: 1, priority: 1, tooth_kind: tooth}
+    - {code: SRG-01, probability: 0.05, max_quantity: 1, priority: 2, tooth_kind: tooth}
+    - {code: SRG-02, probability: 0.03, max_quantity: 1, priority: 2, tooth_kind: tooth}
+    - {code: RES-01, probability: 0.28, max_quantity: 2, priority: 3, tooth_kind: tooth}
+    - {code: RES-02, probability: 0.18, max_quantity: 2, priority: 3, tooth_kind: tooth}
+    - {code: PER-01, probability: 0.09, max_quantity: 2, priority: 4, tooth_kind: quadrant}
+    - {code: PRS-01, probability: 0.10, max_quantity: 1, priority: 5, tooth_kind: tooth}
+    - {code: IMP-01, probability: 0.025, max_quantity: 1, priority: 6, tooth_kind: tooth}
+  urgent_finding_multiplier: 1.8
+  acceptance_base:
+    restorative: 0.82
+    endodontic: 0.78
+    periodontic: 0.74
+    oral_surgery: 0.80
+    prosthodontic: 0.58
+    implant: 0.42
+  acceptance_cost_elasticity: 0.000003
+  acceptance_min_probability: 0.15
+  decision_days: [0, 7]
+  accepted_never_scheduled_share: 0.05
+  max_restorative_visit_minutes: 90
+  rerequest_days: 7
+
+# Dental coinsurance, claims adjudication, patient checkout estimates and ledger rules (M4).
+billing:
+  coverage_pct:
+    diagnostic: 1.00
+    preventive: 1.00
+    restorative: 0.80
+    endodontic: 0.80
+    periodontic: 0.80
+    oral_surgery: 0.80
+    urgent: 0.80
+    prosthodontic: 0.50
+    implant: 0.50
+  claim_submit_lag_days: [0, 2]
+  adjudication_lag_days:
+    PPO: [7, 21]
+    DHMO: [10, 25]
+    MCD: [14, 35]
+  insurance_payment_lag_days: [1, 7]
+  denial_rate:
+    PPO: 0.04
+    DHMO: 0.06
+    MCD: 0.08
+  denial_reason_weights:
+    frequency_limit: 0.35
+    missing_documentation: 0.30
+    non_covered_benefit: 0.20
+    prior_authorization_required: 0.15
+  pay_at_checkout_rate: 0.82
+  estimate_error_sd: 0.18
+  patient_statement_lag_days: [10, 35]
+  patient_pay_rate: 0.76
+  patient_partial_payment_share: 0.18
+  patient_partial_fraction_range: [0.35, 0.75]
+  patient_method_weights: {card: 0.75, cash: 0.15, check: 0.10}
+  insurance_method_weights: {eft: 0.85, check: 0.15}
+  refund_lag_days: [3, 14]
+  small_balance_threshold_cents: 1500
+  small_balance_days: 60
+  self_pay_courtesy_rate: 0.0

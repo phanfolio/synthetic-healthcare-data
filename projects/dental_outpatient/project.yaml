@@ -1,0 +1,24 @@
+slug: dental_outpatient
+display_name: Dental Outpatient Group (fictional multi-location dental practice)
+archetype: outpatient_dental_group
+
+description: >
+  Fictional multi-location general-dentistry group operating in five regions of
+  one metro area. Balances appointment demand against dentist and hygienist
+  capacity, converts diagnosed treatment into scheduled care, bills a mix of
+  dental PPO, HMO, Medicaid and self-pay patients, and is managed against
+  monthly location budgets. Supports executive scorecards, scheduling and
+  productivity analysis, reference-data governance and ad hoc investigations.
+
+downstream:
+  warehouse: bigquery
+  transform: dbt
+  bi: looker_studio
+  ci: github-actions
+
+# Initial scope (configurable; see config/engine.yaml for authoritative values)
+scope:
+  regions: 5
+  facilities_at_start: 15
+  facilities_opening_during_history: 2
+  simulation_months: 18

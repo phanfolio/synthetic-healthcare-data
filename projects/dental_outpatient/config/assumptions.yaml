@@ -1,0 +1,1074 @@
+# Assumption sidecar (ADR-014) for projects/dental_outpatient/config/engine.yaml.
+# Every config leaf has an entry. Nothing here is calibrated against a real
+# dental organization; values are plausible-looking design choices so the
+# synthetic data supports realistic analytics exercises.
+
+assumptions:
+  home_timezone:
+    units: IANA zone
+    meaning: Home time zone of the dental group; batch windows are local days in this zone.
+    tag: simplified
+    provenance: null
+    rationale: All locations sit in one fictional Texas metro, so one zone covers the group.
+  organization.state:
+    units: US state code
+    meaning: State every location operates in.
+    tag: simplified
+    provenance: null
+    rationale: Single-state group keeps payer and holiday rules uniform.
+  organization.regions:
+    units: list of {key, name}
+    meaning: Operational regions used for management rollups.
+    tag: hypothetical
+    provenance: null
+    rationale: Five regions of three locations mirror a common regional-manager span.
+  organization.announce_days_before_open:
+    units: days
+    meaning: Lead time between a new location appearing in the source systems and its opening.
+    tag: hypothetical
+    provenance: null
+    rationale: New locations are set up in practice-management software months ahead of opening. TODO(calibrate).
+  organization.facilities:
+    units: list of facility definitions
+    meaning: Fictional locations with operatory (dental chair) count, hours profile, region and opening date.
+    tag: hypothetical
+    provenance: null
+    rationale: Varied sizes and hours create real differences in capacity; two openings during the history support ramp-up analysis.
+  organization.region_changes:
+    units: list of {facility, to_region, effective, announce_days_before}
+    meaning: Effective-dated region reassignments delivered as source-system changes.
+    tag: hypothetical
+    provenance: null
+    rationale: One mid-history reorganization exercises slowly-changing-dimension handling downstream.
+  organization.hours_profiles.standard:
+    units: list of {weekday, open, close} local times
+    meaning: Weekday-only opening hours.
+    tag: hypothetical
+    provenance: null
+    rationale: Typical general-dentistry office hours. TODO(calibrate).
+  organization.hours_profiles.saturday:
+    units: list of {weekday, open, close} local times
+    meaning: Weekday hours plus a Saturday morning session.
+    tag: hypothetical
+    provenance: null
+    rationale: Lets analysts ask whether weekend hours pay off.
+  organization.hours_profiles.extended:
+    units: list of {weekday, open, close} local times
+    meaning: Early/late weekday hours plus Saturday.
+    tag: hypothetical
+    provenance: null
+    rationale: Larger flagship locations run extended hours.
+  organization.holidays:
+    units: list of holiday keys
+    meaning: Holidays on which every location is closed (observed-date rules apply).
+    tag: simplified
+    provenance: null
+    rationale: Common US clinic closures; no regional variation.
+  organization.holiday_years_ahead:
+    units: years
+    meaning: How many calendar years beyond the start year the holiday calendar covers on day 0.
+    tag: simplified
+    provenance: null
+    rationale: Covers the whole planned history plus the following year's budget.
+  procedures:
+    units: list of {code, name, category, minutes, fee (USD cents), roles}
+    meaning: Synthetic procedure taxonomy with chair time, list fee and eligible performing roles.
+    tag: hypothetical
+    provenance: null
+    rationale: Internal codes avoid any licensed code set; fees and durations are illustrative only. TODO(calibrate).
+  payers:
+    units: list of {name, financial_class, fee_factor, not_covered}
+    meaning: Fictional payers, their raw billing class, contracted fee level as a share of list fee, and excluded procedures.
+    tag: hypothetical
+    provenance: null
+    rationale: A PPO-heavy mix with lower-paying HMO and Medicaid plans creates realistic write-off differences.
+  fee_schedule_effective_from:
+    units: date
+    meaning: Effective start of the initial contracted fee schedule.
+    tag: simplified
+    provenance: null
+    rationale: Fee schedules typically reset at the start of a calendar year.
+  targets.publish_month_day:
+    units: MM-DD
+    meaning: Day each year when the next calendar year's location budget is published.
+    tag: hypothetical
+    provenance: null
+    rationale: Budgets are approved shortly before the year they cover.
+  targets.publish_hour_local:
+    units: hour (local)
+    meaning: Local hour at which budget rows are written to the finance system.
+    tag: simplified
+    provenance: null
+    rationale: Business-hours publication.
+  targets.planned_visits_per_operatory_hour:
+    units: visits per operatory per open hour
+    meaning: Planning assumption for completed-visit volume.
+    tag: hypothetical
+    provenance: null
+    rationale: Leaves room for both target hits and misses once the schedule simulation lands. TODO(calibrate).
+  targets.planned_production_per_visit:
+    units: USD cents
+    meaning: Planned average gross production per completed visit.
+    tag: hypothetical
+    provenance: null
+    rationale: Blend of hygiene and restorative visits at list prices. TODO(calibrate).
+  targets.planned_collection_ratio:
+    units: ratio
+    meaning: Planned net collections as a share of gross production.
+    tag: hypothetical
+    provenance: null
+    rationale: Contracted payer discounts and write-offs keep collections well below list-price production.
+  targets.planned_new_patient_share:
+    units: share of visits
+    meaning: Planned share of completed visits that are a patient's first visit.
+    tag: hypothetical
+    provenance: null
+    rationale: Illustrative planning ratio. TODO(calibrate).
+  targets.annual_growth:
+    units: multiplier
+    meaning: Year-over-year growth built into each new annual budget.
+    tag: hypothetical
+    provenance: null
+    rationale: Modest stretch target.
+  targets.facility_noise_sd:
+    units: relative standard deviation
+    meaning: Location-and-month level budgeting noise (negotiated adjustments).
+    tag: simplified
+    provenance: null
+    rationale: Keeps targets from being a perfectly smooth formula.
+  targets.monthly_factors:
+    units: list of 12 multipliers (Jan..Dec)
+    meaning: Planning seasonality applied to monthly targets.
+    tag: hypothetical
+    provenance: null
+    rationale: Late-summer back-to-school peak and holiday-season dip.
+  targets.ramp_by_month:
+    units: list of shares of steady-state volume
+    meaning: Planned ramp-up for a new location by month since opening (1.0 thereafter).
+    tag: hypothetical
+    provenance: null
+    rationale: New locations build a patient base over roughly a year.
+  demographics.locale:
+    units: Faker locale
+    meaning: Locale of the synthetic name pools.
+    tag: simplified
+    provenance: null
+    rationale: US group; names are fictional pool draws.
+  demographics.sex.M:
+    units: share
+    meaning: Share of synthetic people recorded as male.
+    tag: simplified
+    provenance: null
+    rationale: Near-even split; used only for name selection and patient demographics.
+  demographics.sex.F:
+    units: share
+    meaning: Share of synthetic people recorded as female.
+    tag: simplified
+    provenance: null
+    rationale: Near-even split; used only for name selection and patient demographics.
+  demographics.race.White:
+    units: share
+    meaning: Synthetic race/ethnicity share (descriptive only).
+    tag: hypothetical
+    provenance: null
+    rationale: Plausible metro mix; never used to drive behaviour (no sensitive-attribute correlations).
+  demographics.race.Hispanic:
+    units: share
+    meaning: Synthetic race/ethnicity share (descriptive only).
+    tag: hypothetical
+    provenance: null
+    rationale: Plausible metro mix; never used to drive behaviour.
+  demographics.race.Black:
+    units: share
+    meaning: Synthetic race/ethnicity share (descriptive only).
+    tag: hypothetical
+    provenance: null
+    rationale: Plausible metro mix; never used to drive behaviour.
+  demographics.race.Asian:
+    units: share
+    meaning: Synthetic race/ethnicity share (descriptive only).
+    tag: hypothetical
+    provenance: null
+    rationale: Plausible metro mix; never used to drive behaviour.
+  demographics.race.Other:
+    units: share
+    meaning: Synthetic race/ethnicity share (descriptive only).
+    tag: hypothetical
+    provenance: null
+    rationale: Plausible metro mix; never used to drive behaviour.
+  demographics.age_groups:
+    units: list of {label, min, max, weight}
+    meaning: Patient age bands (used from M3).
+    tag: hypothetical
+    provenance: null
+    rationale: General dentistry sees children through seniors. TODO(calibrate).
+  workforce.per_operatory.dentist:
+    units: dentists per operatory
+    meaning: Dentist headcount per treatment chair.
+    tag: hypothetical
+    provenance: null
+    rationale: A dentist typically works across several chairs. TODO(calibrate).
+  workforce.per_operatory.hygienist:
+    units: hygienists per operatory
+    meaning: Hygienist headcount per treatment chair.
+    tag: hypothetical
+    provenance: null
+    rationale: Hygienists usually run their own chair. TODO(calibrate).
+  workforce.assistants_per_dentist:
+    units: ratio
+    meaning: Dental assistants per dentist.
+    tag: hypothetical
+    provenance: null
+    rationale: Assistants support dentist chairs. TODO(calibrate).
+  workforce.part_time_share.dentist:
+    units: share
+    meaning: Share of dentists working part time.
+    tag: hypothetical
+    provenance: null
+    rationale: Illustrative.
+  workforce.part_time_share.hygienist:
+    units: share
+    meaning: Share of hygienists working part time.
+    tag: hypothetical
+    provenance: null
+    rationale: Part-time hygiene schedules are common. TODO(calibrate).
+  workforce.part_time_share.dental_assistant:
+    units: share
+    meaning: Share of assistants working part time.
+    tag: hypothetical
+    provenance: null
+    rationale: Illustrative.
+  workforce.days_per_week.full_time:
+    units: days
+    meaning: Working days per week for full-time staff.
+    tag: hypothetical
+    provenance: null
+    rationale: Four-day clinical weeks are common in dentistry.
+  workforce.days_per_week.part_time:
+    units: days
+    meaning: Working days per week for part-time staff.
+    tag: hypothetical
+    provenance: null
+    rationale: Illustrative.
+  workforce.weekday_weights:
+    units: list of 7 relative weights (Mon..Sun)
+    meaning: Chance of each open weekday being in a provider's weekly pattern.
+    tag: hypothetical
+    provenance: null
+    rationale: Saturdays are staffed more thinly; Sundays never.
+  workforce.max_shift_hours:
+    units: hours
+    meaning: Longest single shift; longer opening days get early and late shifts.
+    tag: simplified
+    provenance: null
+    rationale: Keeps extended-hours locations covered by staggered shifts.
+  workforce.break_minutes:
+    units: minutes
+    meaning: Unbookable lunch break length.
+    tag: simplified
+    provenance: null
+    rationale: One mid-shift break.
+  workforce.break_min_shift_hours:
+    units: hours
+    meaning: Minimum shift length that includes a break.
+    tag: simplified
+    provenance: null
+    rationale: Short Saturday sessions have no break.
+  workforce.float_share_dentist:
+    units: share
+    meaning: Share of dentists who split their week across two locations in a region.
+    tag: hypothetical
+    provenance: null
+    rationale: Lets analysts see multi-location providers without double booking.
+  workforce.availability_horizon_days:
+    units: days
+    meaning: How far ahead bookable provider time is published.
+    tag: hypothetical
+    provenance: null
+    rationale: Schedules open about six weeks out.
+  workforce.publish_hour_local:
+    units: hour (local)
+    meaning: Local hour at which each new day of availability is published.
+    tag: simplified
+    provenance: null
+    rationale: Overnight/early-morning schedule job.
+  workforce.initial_tenure_years_max:
+    units: years
+    meaning: Longest tenure among staff already employed on day 0.
+    tag: simplified
+    provenance: null
+    rationale: Hire dates spread over the past decade, never before the location opened.
+  workforce.annual_turnover.dentist:
+    units: share per year
+    meaning: Annual voluntary turnover for dentists.
+    tag: hypothetical
+    provenance: null
+    rationale: Illustrative. TODO(calibrate).
+  workforce.annual_turnover.hygienist:
+    units: share per year
+    meaning: Annual voluntary turnover for hygienists.
+    tag: hypothetical
+    provenance: null
+    rationale: Illustrative. TODO(calibrate).
+  workforce.annual_turnover.dental_assistant:
+    units: share per year
+    meaning: Annual voluntary turnover for assistants.
+    tag: hypothetical
+    provenance: null
+    rationale: Assistant roles turn over fastest. TODO(calibrate).
+  workforce.resignation_notice_days:
+    units: days
+    meaning: Notice between a resignation being recorded and the last day worked.
+    tag: simplified
+    provenance: null
+    rationale: Two weeks' notice.
+  workforce.vacancy_days.dentist:
+    units: "[min, max] days"
+    meaning: Gap between a departure and the replacement's start date.
+    tag: hypothetical
+    provenance: null
+    rationale: Dentist recruiting is slow; gaps create measurable lost capacity.
+  workforce.vacancy_days.hygienist:
+    units: "[min, max] days"
+    meaning: Gap between a departure and the replacement's start date.
+    tag: hypothetical
+    provenance: null
+    rationale: Illustrative.
+  workforce.vacancy_days.dental_assistant:
+    units: "[min, max] days"
+    meaning: Gap between a departure and the replacement's start date.
+    tag: hypothetical
+    provenance: null
+    rationale: Illustrative.
+  workforce.offer_lead_days:
+    units: days
+    meaning: Days before a start date that a new hire is entered in the source systems.
+    tag: simplified
+    provenance: null
+    rationale: Accepted offers are set up a couple of weeks ahead.
+  workforce.new_location.hire_lead_days:
+    units: days
+    meaning: Days before opening that a new location's first staff start.
+    tag: hypothetical
+    provenance: null
+    rationale: Onboarding and training before go-live.
+  workforce.new_location.initial_staffing_share:
+    units: share of steady-state headcount
+    meaning: Staffing a new location opens with.
+    tag: hypothetical
+    provenance: null
+    rationale: New locations open lean and staff up with demand.
+  workforce.new_location.full_staffing_month:
+    units: months after opening
+    meaning: When a new location's remaining positions start.
+    tag: hypothetical
+    provenance: null
+    rationale: Matches the early part of the target ramp.
+  workforce.time_off.vacation_days_per_year:
+    units: days per provider-year
+    meaning: Planned vacation volume.
+    tag: hypothetical
+    provenance: null
+    rationale: Illustrative. TODO(calibrate).
+  workforce.time_off.vacation_block_days:
+    units: "[min, max] calendar days"
+    meaning: Length of one vacation request.
+    tag: hypothetical
+    provenance: null
+    rationale: Long weekends to full weeks.
+  workforce.time_off.vacation_lead_days:
+    units: "[min, max] days"
+    meaning: How far ahead vacation is requested.
+    tag: hypothetical
+    provenance: null
+    rationale: Some requests land inside the published horizon and cancel booked-able time.
+  workforce.time_off.training_days_per_year:
+    units: days per provider-year
+    meaning: Planned continuing-education days.
+    tag: hypothetical
+    provenance: null
+    rationale: Illustrative.
+  workforce.time_off.training_lead_days:
+    units: "[min, max] days"
+    meaning: How far ahead training days are requested.
+    tag: hypothetical
+    provenance: null
+    rationale: Illustrative.
+  workforce.time_off.sick_days_per_year:
+    units: days per provider-year
+    meaning: Unplanned same-day absences.
+    tag: hypothetical
+    provenance: null
+    rationale: Same-day cancellations of published time drive unused capacity. TODO(calibrate).
+  workforce.time_off.working_days_per_year:
+    units: days
+    meaning: Denominator converting sick days per year into a per-working-day probability.
+    tag: simplified
+    provenance: null
+    rationale: Roughly four days a week, net of holidays and vacation.
+  patients.panel_per_operatory:
+    units: patients per operatory
+    meaning: Size of each open location's active patient panel on day 0.
+    tag: hypothetical
+    provenance: null
+    rationale: Sized so recall demand roughly fills hygiene capacity. TODO(calibrate).
+  patients.last_visit_days_max:
+    units: days
+    meaning: Oldest last hygiene visit among day-0 panel patients.
+    tag: simplified
+    provenance: null
+    rationale: Spreads initial recall due dates over the first months.
+  patients.registered_years_max:
+    units: years
+    meaning: Longest a day-0 panel patient has been registered.
+    tag: simplified
+    provenance: null
+    rationale: Registration dates for source timestamps only.
+  patients.payer_weights:
+    units: list of shares aligned with payers
+    meaning: Primary payer mix of patients.
+    tag: hypothetical
+    provenance: null
+    rationale: PPO-heavy mix with self-pay and Medicaid segments.
+  patients.no_show_propensity_beta:
+    units: Beta(a, b)
+    meaning: Hidden per-patient no-show tendency (latent truth; mean a/(a+b)).
+    tag: hypothetical
+    provenance: null
+    rationale: Skewed so a minority of patients drive most no-shows; independent of demographics.
+  patients.recall_compliance_beta:
+    units: Beta(a, b)
+    meaning: Hidden per-patient chance of acting on a recall (latent truth).
+    tag: hypothetical
+    provenance: null
+    rationale: Most patients return; some lapse. Independent of demographics.
+  scheduling.grid_minutes:
+    units: minutes
+    meaning: Appointment start-time grid.
+    tag: simplified
+    provenance: null
+    rationale: Typical scheduling-book increments.
+  scheduling.new_patients_per_operatory_day:
+    units: requests per operatory per day
+    meaning: Baseline new-patient request rate (before weekday/month factors).
+    tag: hypothetical
+    provenance: null
+    rationale: Steady inflow that grows panels. TODO(calibrate).
+  scheduling.urgent_per_operatory_day:
+    units: requests per operatory per day
+    meaning: Baseline urgent request rate.
+    tag: hypothetical
+    provenance: null
+    rationale: Illustrative.
+  scheduling.urgent_existing_patient_share:
+    units: share
+    meaning: Share of urgent requests from existing panel patients (rest are new patients).
+    tag: hypothetical
+    provenance: null
+    rationale: Illustrative.
+  scheduling.weekday_factors:
+    units: list of 7 multipliers (Mon..Sun)
+    meaning: Request volume by weekday.
+    tag: hypothetical
+    provenance: null
+    rationale: Monday peak after the weekend.
+  scheduling.monthly_factors:
+    units: list of 12 multipliers (Jan..Dec)
+    meaning: Request seasonality.
+    tag: hypothetical
+    provenance: null
+    rationale: New-year benefits and back-to-school peaks; holiday dip.
+  scheduling.request_hours:
+    units: "[start, end) local hours"
+    meaning: Hours during which requests arrive.
+    tag: simplified
+    provenance: null
+    rationale: Phone and web requests during the day.
+  scheduling.same_day_lead_minutes:
+    units: minutes
+    meaning: Minimum gap between a same-day request and its appointment start.
+    tag: simplified
+    provenance: null
+    rationale: Time to get to the office.
+  attendance.confirm_days_before:
+    units: days
+    meaning: When the confirmation contact happens before the appointment.
+    tag: simplified
+    provenance: null
+    rationale: Two-day reminder.
+  attendance.confirm_rate:
+    units: probability
+    meaning: Chance a patient confirms when contacted.
+    tag: hypothetical
+    provenance: null
+    rationale: Illustrative. TODO(calibrate).
+  attendance.cancel_rate:
+    units: probability
+    meaning: Chance a booked appointment is cancelled by the patient beforehand.
+    tag: hypothetical
+    provenance: null
+    rationale: Illustrative. TODO(calibrate).
+  attendance.reschedule_share:
+    units: share of patient cancellations
+    meaning: Share of patient cancellations that rebook (status RSC) rather than cancel outright.
+    tag: hypothetical
+    provenance: null
+    rationale: Illustrative.
+  attendance.reschedule_delay_days:
+    units: "[min, max] days"
+    meaning: How much later than the original date a patient asks to rebook.
+    tag: hypothetical
+    provenance: null
+    rationale: Illustrative.
+  attendance.no_show_base:
+    units: probability
+    meaning: Baseline no-show chance for an average patient.
+    tag: hypothetical
+    provenance: null
+    rationale: Illustrative. TODO(calibrate).
+  attendance.no_show_lead_per_day:
+    units: relative increase per day of booking lead
+    meaning: Appointments booked further ahead are missed more often.
+    tag: hypothetical
+    provenance: null
+    rationale: Lead-time effect commonly reported for outpatient scheduling.
+  attendance.no_show_confirmed_multiplier:
+    units: multiplier
+    meaning: Effect of a confirmed appointment on no-show chance.
+    tag: hypothetical
+    provenance: null
+    rationale: Confirmation reduces no-shows.
+  attendance.no_show_weekday_factors:
+    units: list of 7 multipliers (Mon..Sun)
+    meaning: No-show chance by weekday.
+    tag: hypothetical
+    provenance: null
+    rationale: Mondays and Fridays are missed more often.
+  attendance.no_show_max:
+    units: probability
+    meaning: Cap on the combined no-show probability.
+    tag: simplified
+    provenance: null
+    rationale: Keeps multiplied factors in a plausible range.
+  attendance.facility_no_show_multiplier:
+    units: map facility key -> multiplier
+    meaning: Location-level no-show differences (scenarios also adjust these).
+    tag: hypothetical
+    provenance: null
+    rationale: Empty by default; regional differences come from scenarios and panels.
+  attendance.arrive_minutes_before:
+    units: minutes
+    meaning: Check-in time before the scheduled start.
+    tag: simplified
+    provenance: null
+    rationale: Patients arrive shortly before their appointment.
+  recall.interval_days:
+    units: days
+    meaning: Recall interval after a completed hygiene or new-patient visit.
+    tag: simplified
+    provenance: null
+    rationale: Six-month hygiene recall.
+  recall.request_lead_days:
+    units: "[min, max] days"
+    meaning: How long before the due date a compliant patient asks to book.
+    tag: hypothetical
+    provenance: null
+    rationale: Illustrative.
+  recall.retry_days:
+    units: days
+    meaning: Wait before a patient retries after no acceptable slot was found.
+    tag: simplified
+    provenance: null
+    rationale: One retry before the recall can lapse.
+  recall.lapse_after_days:
+    units: days
+    meaning: Days past due after which an unscheduled recall lapses.
+    tag: simplified
+    provenance: null
+    rationale: Lapsed recalls drive retention analysis.
+  scheduling.appointment_minutes.new_patient:
+    units: minutes by appointment type
+    meaning: Booked chair time per appointment type. (new_patient)
+    tag: hypothetical
+    provenance: null
+    rationale: Illustrative standard lengths. TODO(calibrate).
+  scheduling.appointment_minutes.hygiene_recall:
+    units: minutes by appointment type
+    meaning: Booked chair time per appointment type. (hygiene_recall)
+    tag: hypothetical
+    provenance: null
+    rationale: Illustrative standard lengths. TODO(calibrate).
+  scheduling.appointment_minutes.urgent:
+    units: minutes by appointment type
+    meaning: Booked chair time per appointment type. (urgent)
+    tag: hypothetical
+    provenance: null
+    rationale: Illustrative standard lengths. TODO(calibrate).
+  scheduling.appointment_role.new_patient:
+    units: provider role by appointment type
+    meaning: Which role an appointment type is booked with. (new_patient)
+    tag: simplified
+    provenance: null
+    rationale: Hygienists run recall and new-patient visits; dentists see urgent cases.
+  scheduling.appointment_role.hygiene_recall:
+    units: provider role by appointment type
+    meaning: Which role an appointment type is booked with. (hygiene_recall)
+    tag: simplified
+    provenance: null
+    rationale: Hygienists run recall and new-patient visits; dentists see urgent cases.
+  scheduling.appointment_role.urgent:
+    units: provider role by appointment type
+    meaning: Which role an appointment type is booked with. (urgent)
+    tag: simplified
+    provenance: null
+    rationale: Hygienists run recall and new-patient visits; dentists see urgent cases.
+  scheduling.earliest_offset_days.new_patient:
+    units: days by appointment type
+    meaning: Earliest date offered relative to the request date (0 = same day). (new_patient)
+    tag: simplified
+    provenance: null
+    rationale: Urgent cases can be seen the same day.
+  scheduling.earliest_offset_days.hygiene_recall:
+    units: days by appointment type
+    meaning: Earliest date offered relative to the request date (0 = same day). (hygiene_recall)
+    tag: simplified
+    provenance: null
+    rationale: Urgent cases can be seen the same day.
+  scheduling.earliest_offset_days.urgent:
+    units: days by appointment type
+    meaning: Earliest date offered relative to the request date (0 = same day). (urgent)
+    tag: simplified
+    provenance: null
+    rationale: Urgent cases can be seen the same day.
+  scheduling.max_wait_days.new_patient:
+    units: '[min, max] days by appointment type'
+    meaning: Range of how long a patient is willing to wait; longer waits are declined. (new_patient)
+    tag: hypothetical
+    provenance: null
+    rationale: Requests that cannot be met in time become measurable unmet demand.
+  scheduling.max_wait_days.hygiene_recall:
+    units: '[min, max] days by appointment type'
+    meaning: Range of how long a patient is willing to wait; longer waits are declined. (hygiene_recall)
+    tag: hypothetical
+    provenance: null
+    rationale: Requests that cannot be met in time become measurable unmet demand.
+  scheduling.max_wait_days.urgent:
+    units: '[min, max] days by appointment type'
+    meaning: Range of how long a patient is willing to wait; longer waits are declined. (urgent)
+    tag: hypothetical
+    provenance: null
+    rationale: Requests that cannot be met in time become measurable unmet demand.
+  scheduling.channels.new_patient.phone:
+    units: channel shares by appointment type
+    meaning: How each kind of request reaches the office. (new_patient.phone)
+    tag: hypothetical
+    provenance: null
+    rationale: Illustrative.
+  scheduling.channels.new_patient.web:
+    units: channel shares by appointment type
+    meaning: How each kind of request reaches the office. (new_patient.web)
+    tag: hypothetical
+    provenance: null
+    rationale: Illustrative.
+  scheduling.channels.hygiene_recall.recall_outreach:
+    units: channel shares by appointment type
+    meaning: How each kind of request reaches the office. (hygiene_recall.recall_outreach)
+    tag: hypothetical
+    provenance: null
+    rationale: Illustrative.
+  scheduling.channels.hygiene_recall.phone:
+    units: channel shares by appointment type
+    meaning: How each kind of request reaches the office. (hygiene_recall.phone)
+    tag: hypothetical
+    provenance: null
+    rationale: Illustrative.
+  scheduling.channels.hygiene_recall.web:
+    units: channel shares by appointment type
+    meaning: How each kind of request reaches the office. (hygiene_recall.web)
+    tag: hypothetical
+    provenance: null
+    rationale: Illustrative.
+  scheduling.channels.urgent.phone:
+    units: channel shares by appointment type
+    meaning: How each kind of request reaches the office. (urgent.phone)
+    tag: hypothetical
+    provenance: null
+    rationale: Illustrative.
+  scheduling.channels.urgent.walk_in:
+    units: channel shares by appointment type
+    meaning: How each kind of request reaches the office. (urgent.walk_in)
+    tag: hypothetical
+    provenance: null
+    rationale: Illustrative.
+  scheduling.appointment_minutes.restorative:
+    units: minutes by appointment type
+    meaning: Default booked chair time for a restorative visit (overridden by packed treatment-plan items).
+    tag: hypothetical
+    provenance: null
+    rationale: Fallback length when no custom item sum is passed.
+  scheduling.appointment_role.restorative:
+    units: provider role by appointment type
+    meaning: Which role a restorative appointment is booked with.
+    tag: simplified
+    provenance: null
+    rationale: Restorative, endodontic, surgical and prosthodontic treatment plans are performed by dentists.
+  scheduling.earliest_offset_days.restorative:
+    units: days by appointment type
+    meaning: Earliest date offered relative to the restorative request date.
+    tag: simplified
+    provenance: null
+    rationale: Restorative treatment is booked a couple of days out from acceptance.
+  scheduling.max_wait_days.restorative:
+    units: '[min, max] days by appointment type'
+    meaning: Range of how long a patient is willing to wait for a restorative appointment.
+    tag: hypothetical
+    provenance: null
+    rationale: Requests beyond the patient's wait tolerance become unscheduled treatment backlog.
+  scheduling.channels.restorative.treatment_plan:
+    units: channel shares by appointment type
+    meaning: Share of restorative requests booked at the chair/checkout desk from an accepted plan.
+    tag: hypothetical
+    provenance: null
+    rationale: Most restorative visits originate directly from treatment-plan presentation.
+  scheduling.channels.restorative.phone:
+    units: channel shares by appointment type
+    meaning: Share of restorative requests called in after the patient thinks it over.
+    tag: hypothetical
+    provenance: null
+    rationale: Some patients call back days later to accept and schedule.
+  clinical.chart_close_lag_minutes:
+    units: '[min, max] minutes'
+    meaning: Delay between chairside check-out and the encounter/procedures being signed in the chart.
+    tag: simplified
+    provenance: null
+    rationale: Providers sign notes shortly after the visit ends.
+  clinical.perio_patient_share:
+    units: share of adult/senior patients
+    meaning: Hidden patient trait for periodontal maintenance need instead of standard prophylaxis.
+    tag: hypothetical
+    provenance: null
+    rationale: Creates a realistic periodontal service line on recall visits.
+  clinical.exam_codes:
+    units: list of procedure codes
+    meaning: Diagnostic exam codes that must be rendered by a dentist and can diagnose treatment plans.
+    tag: simplified
+    provenance: null
+    rationale: Separates doctor exam attribution from hygienist cleaning production.
+  clinical.visit_templates.hygiene_recall:
+    units: list of {code, probability, quantity, age_groups?, perio_only?, non_perio_only?}
+    meaning: Procedures performed during a completed hygiene recall visit.
+    tag: hypothetical
+    provenance: null
+    rationale: Periodic exam (by a dentist on duty) plus age/perio-appropriate cleaning and bitewings.
+  clinical.visit_templates.new_patient:
+    units: list of {code, probability, quantity, age_groups?}
+    meaning: Procedures performed during a completed new-patient visit.
+    tag: hypothetical
+    provenance: null
+    rationale: Comprehensive exam, full-mouth or bitewing radiographs and initial prophylaxis.
+  clinical.visit_templates.urgent:
+    units: list of {code, probability, quantity}
+    meaning: Procedures performed during a completed urgent visit.
+    tag: hypothetical
+    provenance: null
+    rationale: Limited problem-focused exam, bitewing and palliative treatment.
+  clinical.findings:
+    units: list of {code, probability, max_quantity, priority, tooth_kind}
+    meaning: Per-exam probability of diagnosing each restorative/specialty procedure and its clinical packing priority.
+    tag: hypothetical
+    provenance: null
+    rationale: Drives treatment-plan creation and downstream dentist restorative demand. TODO(calibrate).
+  clinical.urgent_finding_multiplier:
+    units: multiplier
+    meaning: Factor boosting finding probabilities on urgent problem-focused exams.
+    tag: hypothetical
+    provenance: null
+    rationale: Urgent visits almost always uncover definitive restorative, endodontic or extraction work.
+  clinical.acceptance_base.restorative:
+    units: probability
+    meaning: Baseline patient acceptance probability for restorative fillings before out-of-pocket cost adjustment.
+    tag: hypothetical
+    provenance: null
+    rationale: Fillings have high acceptance.
+  clinical.acceptance_base.endodontic:
+    units: probability
+    meaning: Baseline patient acceptance probability for root canals before cost adjustment.
+    tag: hypothetical
+    provenance: null
+    rationale: Symptomatic endodontic work is usually accepted.
+  clinical.acceptance_base.periodontic:
+    units: probability
+    meaning: Baseline patient acceptance probability for scaling and root planing before cost adjustment.
+    tag: hypothetical
+    provenance: null
+    rationale: Illustrative.
+  clinical.acceptance_base.oral_surgery:
+    units: probability
+    meaning: Baseline patient acceptance probability for extractions before cost adjustment.
+    tag: hypothetical
+    provenance: null
+    rationale: Extractions have high acceptance.
+  clinical.acceptance_base.prosthodontic:
+    units: probability
+    meaning: Baseline patient acceptance probability for crowns before cost adjustment.
+    tag: hypothetical
+    provenance: null
+    rationale: Higher out-of-pocket major work has lower acceptance.
+  clinical.acceptance_base.implant:
+    units: probability
+    meaning: Baseline patient acceptance probability for implants before cost adjustment.
+    tag: hypothetical
+    provenance: null
+    rationale: High-cost often non-covered procedures are declined more often.
+  clinical.acceptance_cost_elasticity:
+    units: probability reduction per USD cent of estimated patient share
+    meaning: How much estimated patient out-of-pocket cost lowers item acceptance probability.
+    tag: hypothetical
+    provenance: null
+    rationale: Produces natural case-acceptance differences across PPO, Medicaid and self-pay patients.
+  clinical.acceptance_min_probability:
+    units: probability
+    meaning: Floor on item acceptance probability after cost adjustment.
+    tag: simplified
+    provenance: null
+    rationale: Even high-cost items are accepted by some patients.
+  clinical.decision_days:
+    units: '[min, max] days'
+    meaning: Lag between treatment-plan presentation and the patient's accept/decline decision.
+    tag: hypothetical
+    provenance: null
+    rationale: Many patients decide at the visit (0 days); others decide within a week.
+  clinical.accepted_never_scheduled_share:
+    units: share of accepted plans
+    meaning: Share of accepted treatment plans where the patient delays booking indefinitely.
+    tag: hypothetical
+    provenance: null
+    rationale: Creates a persistent unscheduled treatment backlog ($) alongside capacity-driven unmet requests.
+  clinical.max_restorative_visit_minutes:
+    units: minutes
+    meaning: Maximum total procedure minutes packed into a single restorative appointment request.
+    tag: simplified
+    provenance: null
+    rationale: Multi-item plans split across 90-minute chair sessions.
+  clinical.rerequest_days:
+    units: days
+    meaning: Wait before re-requesting a restorative visit after a cancellation or no-show reverts items to accepted.
+    tag: simplified
+    provenance: null
+    rationale: One retry after a broken/cancelled restorative visit; if unbooked, items remain in backlog.
+  billing.coverage_pct.diagnostic:
+    units: share of allowed amount paid by insurer
+    meaning: Dental benefit coinsurance for diagnostic procedures.
+    tag: simplified
+    provenance: null
+    rationale: Classic 100/80/50 dental benefit structure (preventive/diagnostic 100%).
+  billing.coverage_pct.preventive:
+    units: share of allowed amount paid by insurer
+    meaning: Dental benefit coinsurance for preventive procedures.
+    tag: simplified
+    provenance: null
+    rationale: Classic 100/80/50 dental benefit structure (preventive 100%).
+  billing.coverage_pct.restorative:
+    units: share of allowed amount paid by insurer
+    meaning: Dental benefit coinsurance for basic restorative procedures.
+    tag: simplified
+    provenance: null
+    rationale: Classic 100/80/50 dental benefit structure (basic 80%).
+  billing.coverage_pct.endodontic:
+    units: share of allowed amount paid by insurer
+    meaning: Dental benefit coinsurance for endodontic procedures.
+    tag: simplified
+    provenance: null
+    rationale: Classic 100/80/50 dental benefit structure (basic 80%).
+  billing.coverage_pct.periodontic:
+    units: share of allowed amount paid by insurer
+    meaning: Dental benefit coinsurance for periodontic procedures.
+    tag: simplified
+    provenance: null
+    rationale: Classic 100/80/50 dental benefit structure (basic 80%).
+  billing.coverage_pct.oral_surgery:
+    units: share of allowed amount paid by insurer
+    meaning: Dental benefit coinsurance for oral surgery procedures.
+    tag: simplified
+    provenance: null
+    rationale: Classic 100/80/50 dental benefit structure (basic 80%).
+  billing.coverage_pct.urgent:
+    units: share of allowed amount paid by insurer
+    meaning: Dental benefit coinsurance for urgent palliative procedures.
+    tag: simplified
+    provenance: null
+    rationale: Classic 100/80/50 dental benefit structure (basic 80%).
+  billing.coverage_pct.prosthodontic:
+    units: share of allowed amount paid by insurer
+    meaning: Dental benefit coinsurance for major prosthodontic procedures.
+    tag: simplified
+    provenance: null
+    rationale: Classic 100/80/50 dental benefit structure (major 50%).
+  billing.coverage_pct.implant:
+    units: share of allowed amount paid by insurer
+    meaning: Dental benefit coinsurance for major implant procedures (when covered).
+    tag: simplified
+    provenance: null
+    rationale: Classic 100/80/50 dental benefit structure (major 50%).
+  billing.claim_submit_lag_days:
+    units: '[min, max] days'
+    meaning: Lag from encounter service date to insurance claim submission.
+    tag: simplified
+    provenance: null
+    rationale: Same-day or next-day electronic claim batching.
+  billing.adjudication_lag_days.PPO:
+    units: '[min, max] days'
+    meaning: Days from claim submission to payer adjudication for PPO plans.
+    tag: hypothetical
+    provenance: null
+    rationale: PPO claims adjudicate in one to three weeks.
+  billing.adjudication_lag_days.DHMO:
+    units: '[min, max] days'
+    meaning: Days from claim submission to payer adjudication for DHMO plans.
+    tag: hypothetical
+    provenance: null
+    rationale: Slightly slower than PPO.
+  billing.adjudication_lag_days.MCD:
+    units: '[min, max] days'
+    meaning: Days from claim submission to payer adjudication for Medicaid.
+    tag: hypothetical
+    provenance: null
+    rationale: Medicaid remittance lags commercial payers, creating realistic A/R aging differences.
+  billing.insurance_payment_lag_days:
+    units: '[min, max] days'
+    meaning: Days from claim adjudication to EFT/check remittance posting.
+    tag: simplified
+    provenance: null
+    rationale: Remittance arrives shortly after adjudication.
+  billing.denial_rate.PPO:
+    units: probability per claim line
+    meaning: Chance a covered claim line is denied by a PPO payer.
+    tag: hypothetical
+    provenance: null
+    rationale: Modest commercial denial rate.
+  billing.denial_rate.DHMO:
+    units: probability per claim line
+    meaning: Chance a covered claim line is denied by a DHMO payer.
+    tag: hypothetical
+    provenance: null
+    rationale: Illustrative.
+  billing.denial_rate.MCD:
+    units: probability per claim line
+    meaning: Chance a covered claim line is denied by Medicaid (written off, never billed to patient).
+    tag: hypothetical
+    provenance: null
+    rationale: Medicaid denials become denial_write_off adjustments.
+  billing.denial_reason_weights.frequency_limit:
+    units: relative weight
+    meaning: Share of claim-line denials attributed to frequency limits.
+    tag: hypothetical
+    provenance: null
+    rationale: Common dental denial reason.
+  billing.denial_reason_weights.missing_documentation:
+    units: relative weight
+    meaning: Share of claim-line denials attributed to missing radiographs/charting.
+    tag: hypothetical
+    provenance: null
+    rationale: Common dental denial reason.
+  billing.denial_reason_weights.non_covered_benefit:
+    units: relative weight
+    meaning: Share of claim-line denials attributed to plan benefit exclusions.
+    tag: hypothetical
+    provenance: null
+    rationale: Illustrative.
+  billing.denial_reason_weights.prior_authorization_required:
+    units: relative weight
+    meaning: Share of claim-line denials attributed to missing prior authorization.
+    tag: hypothetical
+    provenance: null
+    rationale: Illustrative.
+  billing.pay_at_checkout_rate:
+    units: probability
+    meaning: Chance a patient pays their estimated share at chairside check-out.
+    tag: hypothetical
+    provenance: null
+    rationale: Dental front desks collect estimated copays at check-out for most visits.
+  billing.estimate_error_sd:
+    units: relative standard deviation
+    meaning: Noise on the front desk's checkout estimate of patient responsibility.
+    tag: hypothetical
+    provenance: null
+    rationale: Over-estimates create natural unapplied patient credits after adjudication that trigger overpayment refunds.
+  billing.patient_statement_lag_days:
+    units: '[min, max] days'
+    meaning: Lag from statement trigger (adjudication or unpaid self-pay checkout) to patient payment.
+    tag: hypothetical
+    provenance: null
+    rationale: Monthly statement billing cycle.
+  billing.patient_pay_rate:
+    units: probability
+    meaning: Chance a patient pays a statement balance when due (otherwise it ages in A/R).
+    tag: hypothetical
+    provenance: null
+    rationale: Leaves unpaid balances in 30/60/90+ day A/R aging buckets.
+  billing.patient_partial_payment_share:
+    units: share of paying patients
+    meaning: Share of patient payments that pay only a fraction of the open balance first.
+    tag: hypothetical
+    provenance: null
+    rationale: Exercises partial-payment allocation across procedure lines.
+  billing.patient_partial_fraction_range:
+    units: '[min, max] share'
+    meaning: Fraction of the open balance paid in an initial partial payment.
+    tag: simplified
+    provenance: null
+    rationale: Split payments on larger dental balances.
+  billing.patient_method_weights.card:
+    units: share
+    meaning: Share of patient payments made by card.
+    tag: simplified
+    provenance: null
+    rationale: Card-heavy consumer tender mix.
+  billing.patient_method_weights.cash:
+    units: share
+    meaning: Share of patient payments made in cash.
+    tag: simplified
+    provenance: null
+    rationale: Illustrative.
+  billing.patient_method_weights.check:
+    units: share
+    meaning: Share of patient payments made by check.
+    tag: simplified
+    provenance: null
+    rationale: Illustrative.
+  billing.insurance_method_weights.eft:
+    units: share
+    meaning: Share of insurance remittances paid via EFT.
+    tag: simplified
+    provenance: null
+    rationale: Most payer remittances arrive by EFT.
+  billing.insurance_method_weights.check:
+    units: share
+    meaning: Share of insurance remittances paid by paper check.
+    tag: simplified
+    provenance: null
+    rationale: Illustrative.
+  billing.refund_lag_days:
+    units: '[min, max] days'
+    meaning: Days after claim adjudication before an unapplied patient overpayment credit is refunded.
+    tag: simplified
+    provenance: null
+    rationale: Front-office credit-balance review after remittance posting.
+  billing.small_balance_threshold_cents:
+    units: USD cents
+    meaning: Maximum remaining line balance eligible for automatic small-balance write-off.
+    tag: simplified
+    provenance: null
+    rationale: Offices write off small residual balances rather than send repeated statements.
+  billing.small_balance_days:
+    units: days
+    meaning: Age in days after which an unpaid small residual balance is written off.
+    tag: simplified
+    provenance: null
+    rationale: Two billing cycles before small-balance cleanup.
+  billing.self_pay_courtesy_rate:
+    units: share of list fee
+    meaning: Optional courtesy discount posted as an adjustment on self-pay charges (0 = none).
+    tag: simplified
+    provenance: null
+    rationale: Kept at 0 in baseline; configurable for courtesy-adjustment testing.
