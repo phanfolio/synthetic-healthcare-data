@@ -20,17 +20,22 @@ from __future__ import annotations
 import argparse
 import importlib
 import sys
+import time
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:  # `python scripts/shd.py` as well as `-m scripts.shd`
+    sys.path.insert(0, str(ROOT))
 
-#: project slug -> module exposing DEFINITION (ProjectDefinition).
+from projects.registry import PROJECTS  # noqa: E402
+
+#: project slug -> module exposing DEFINITION (ProjectDefinition). Real
+#: projects come from projects/registry.py; the toy project is test-only.
 PROJECT_MODULES = {
     "toy_queue": "tests.engine_toy.project",
-    "hospital_system": "projects.hospital_system.project",
-    "behavioral_telehealth": "projects.behavioral_telehealth.project",
+    **{slug: f"{info.package}.project" for slug, info in PROJECTS.items()},
 }
 
 
@@ -132,7 +137,7 @@ def main(argv: list[str] | None = None) -> int:
         return subprocess.call([sys.executable, str(ROOT / "scripts" / "bench.py")])
 
     from common.config.models import ProjectRunConfig
-    from common.engine.runner import ProjectRunner
+    from common.engine.runner import DaySummary, ProjectRunner
 
     run_config = ProjectRunConfig.from_yaml(args.run)
     defn = load_definition(run_config.project)
@@ -146,8 +151,21 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "advance":
         through = _resolve_through(args.through, run_config.simulation.home_timezone)
         runner = ProjectRunner(defn, run_config)
+        started = time.monotonic()
+
+        def _progress(s: DaySummary) -> None:
+            # Printed per day as it completes (a catch-up can take tens of
+            # minutes); flush so piped or redirected output stays live.
+            elapsed = time.monotonic() - started
+            print(
+                f"advanced {s.day.isoformat()}: "
+                f"{sum(s.entities.values())} rows, {s.defect_rows} defects "
+                f"[{elapsed:,.0f}s elapsed]",
+                flush=True,
+            )
+
         try:
-            summaries = runner.advance(through)
+            summaries = runner.advance(through, on_day=_progress)
         except Exception as exc:
             name = type(exc).__name__
             if "identity mismatch" in str(exc) or "CheckpointError" in name:
@@ -157,11 +175,6 @@ def main(argv: list[str] | None = None) -> int:
             return 3
         if not summaries:
             print(f"already through {through.isoformat()}; nothing to do")
-        for s in summaries:
-            print(
-                f"advanced {s.day.isoformat()}: "
-                f"{sum(s.entities.values())} rows, {s.defect_rows} defects"
-            )
         return 0
 
     if args.command == "rebuild":
@@ -199,6 +212,16 @@ def main(argv: list[str] | None = None) -> int:
         from common.validation import engine_validation
 
         runner = ProjectRunner(defn, run_config)
+        if args.full:
+            from common.validation.report import ValidationReport
+
+            combined = ValidationReport()
+            for day, day_report in engine_validation.validate_full(runner).items():
+                if not day_report.ok:
+                    print(f"{day.isoformat()}: {day_report.summary()}")
+                combined.add_all(day_report.findings)
+            print(combined.summary())
+            return 0 if combined.ok else 3
         report = engine_validation.validate_latest(runner, batch=args.batch)
         print(report.summary())
         return 0 if report.ok else 3

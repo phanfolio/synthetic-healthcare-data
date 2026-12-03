@@ -83,6 +83,11 @@ class DatasetSpec(BaseModel):
     native_format: Literal["csv", "ndjson", "parquet"] = "parquet"
     status: Literal["implemented", "planned"] = "planned"
     snapshot_cadence: Literal["daily", "weekly", "monthly"] | None = None
+    # ``full_image``: the table is a master list and every snapshot day delivers
+    # the current image of every row (engine-managed). ``periodic_row``: the
+    # project itself emits one new row per snapshot period (e.g. a weekly
+    # measurement) and the engine must NOT re-send history.
+    snapshot_mode: Literal["full_image", "periodic_row"] = "full_image"
     fields: list[FieldSpec] = Field(default_factory=list)
 
     model_config = {"extra": "forbid"}

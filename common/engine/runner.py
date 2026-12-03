@@ -24,9 +24,9 @@ from common.contract.hashing import content_hash
 from common.engine.clock import day_bounds, extraction_at, to_us
 from common.engine.engine import Ctx, Emissions, Engine
 from common.engine.state import SimState
-from common.exporters.batch_writer import BatchWriter
+from common.exporters.batch_writer import BatchWriter, records_to_frame
 from common.exporters.storage import Storage
-from common.schemas.dataset import DatasetSpec
+from common.schemas.dataset import DatasetSpec, LoadClass
 from common.simulation.rng import RNGManager
 
 ENGINE_VERSION = "1.0.0"
@@ -45,6 +45,27 @@ def catalog_hash(catalog: dict[str, DatasetSpec]) -> str:
                 f"  {f.name}|{f.dtype}|{f.required}|{f.primary_key}|{f.foreign_key}|{f.ts_role}"
             )
     return hashlib.sha256("\n".join(payload).encode()).hexdigest()
+
+
+def _cache_name(entity: str) -> str:
+    """State-table name of an entity's snapshot image (a safe Parquet filename)."""
+    return f"_snapcache__{entity}"
+
+
+def _cache_columns(spec: DatasetSpec) -> list[str]:
+    return list(_cache_schema(spec))
+
+
+def _cache_schema(spec: DatasetSpec) -> dict[str, pl.DataType]:
+    """Business fields plus the snapshot class's source bookkeeping columns."""
+    schema = spec.polars_schema()
+    for col in ("source_created_at", "source_updated_at"):
+        schema.setdefault(col, pl.Datetime("us", "UTC"))
+    return schema
+
+
+def _empty_cache(spec: DatasetSpec) -> pl.DataFrame:
+    return pl.DataFrame(schema=_cache_schema(spec))
 
 
 @dataclass
@@ -132,15 +153,85 @@ class ProjectRunner:
         )
         ctx._machines = dict(self.engine.machines())
         emissions = self.defn.init_state(ctx, self.run)
+        # Seed the full-image caches from the day-0 emissions (latest per PK).
+        for name, spec in self._snapshot_specs():
+            state.set_table(_cache_name(name), _empty_cache(spec))
+        self._upsert_snapshot_cache(state, emissions)
         summary = self._write_day_batch(day0, emissions, state)
         self._write_checkpoint(day0, state)
         self._update_run_manifest(day0, summary)
         return summary
 
+    # -- snapshot images (landing contract: "the four kinds of table") ----------
+
+    def _snapshot_specs(self) -> list[tuple[str, DatasetSpec]]:
+        """Implemented ``full_image`` snapshot specs, name-sorted (determinism)."""
+        return [
+            (name, self.defn.catalog[name])
+            for name in sorted(self.defn.catalog)
+            if self.defn.catalog[name].status == "implemented"
+            and self.defn.catalog[name].load_class is LoadClass.snapshot
+            and self.defn.catalog[name].snapshot_mode == "full_image"
+        ]
+
+    def _upsert_snapshot_cache(self, state: SimState, emissions: Emissions) -> None:
+        """Merge today's emitted rows into each cache (latest emission wins per PK)."""
+        for name, spec in self._snapshot_specs():
+            records = emissions.get(name, [])
+            if not records:
+                continue
+            cols = _cache_columns(spec)
+            incoming = records_to_frame(records, spec).select(cols)
+            cache = state.tables.get(_cache_name(name))
+            merged = incoming if cache is None else pl.concat([cache, incoming])
+            pk = spec.primary_keys()
+            state.set_table(
+                _cache_name(name),
+                merged.unique(subset=pk, keep="last", maintain_order=True).sort(pk),
+            )
+
+    def _apply_snapshots(self, state: SimState, day: date, emissions: Emissions) -> None:
+        """Update the caches, then on the snapshot weekday deliver the full image."""
+        self._upsert_snapshot_cache(state, emissions)
+        if not self.run.snapshot_day(day):
+            return
+        for name, _spec in self._snapshot_specs():
+            cache = state.tables.get(_cache_name(name))
+            if cache is not None and cache.height:
+                # Today's changes are already merged: one row per PK.
+                emissions[name] = cache.to_dicts()
+
+    def _ensure_snapshot_caches(self, state: SimState, as_of: date) -> None:
+        """Seed any missing cache from ground truth up to ``as_of``.
+
+        Checkpoints written before full-image resends existed carry no cache;
+        the delivered ground truth is the only record of what was emitted, so
+        reuse ``truth.materialize`` (latest row per PK) and drop the batch
+        columns the cache does not hold.
+        """
+        from common.engine.truth import materialize
+
+        for name, spec in self._snapshot_specs():
+            if _cache_name(name) in state.tables:
+                continue
+            truth = materialize(self, as_of, name)
+            cols = _cache_columns(spec)
+            schema = _cache_schema(spec)
+            frame = truth.select([pl.col(c).cast(schema[c]) for c in cols])
+            state.set_table(_cache_name(name), frame.sort(spec.primary_keys()))
+
     # -- advance ---------------------------------------------------------------
 
-    def advance(self, through: date) -> list[DaySummary]:
-        """Run every missing day up to ``through``; a no-op if already there."""
+    def advance(
+        self,
+        through: date,
+        on_day: Callable[[DaySummary], None] | None = None,
+    ) -> list[DaySummary]:
+        """Run every missing day up to ``through``; a no-op if already there.
+
+        ``on_day`` is called after each day's batch (and any checkpoint) is
+        written, so long catch-up runs can report progress as they go.
+        """
         from common.engine import checkpoint as ckpt
 
         state_dir = self.storage.local_path("state")
@@ -156,12 +247,14 @@ class ProjectRunner:
         state = ckpt.read_checkpoint(state_dir, current)
         if self.defn.revive_state is not None:
             self.defn.revive_state(state)
+        self._ensure_snapshot_caches(state, current)
         rng = self._rng()
         summaries: list[DaySummary] = []
         day = current
         while day < through:
             day += timedelta(days=1)
             emissions = self.engine.run_day(state, day, rng)
+            self._apply_snapshots(state, day, emissions)
             summaries.append(self._write_day_batch(day, emissions, state))
             day_index = (day - self.run.simulation.start_date).days
             due = (
@@ -175,6 +268,8 @@ class ProjectRunner:
                 # checkpoint per day before the first retention pass
                 # (§9.6 checkpoint-size budget; storage observed 19 GB).
                 self._apply_retention(day)
+            if on_day is not None:
+                on_day(summaries[-1])
         # Always persist the final day, whatever every_days says.
         self._write_checkpoint(through, state)
         self._update_run_manifest(through, summaries[-1] if summaries else None)
@@ -222,12 +317,14 @@ class ProjectRunner:
         state = ckpt.read_checkpoint(state_dir, prior_day)
         if self.defn.revive_state is not None:
             self.defn.revive_state(state)
+        self._ensure_snapshot_caches(state, prior_day)
         rng = self._rng()
         summaries: list[DaySummary] = []
         day = prior_day
         while day < current:
             day += timedelta(days=1)
             emissions = self.engine.run_day(state, day, rng)
+            self._apply_snapshots(state, day, emissions)
             summaries.append(self._write_day_batch(day, emissions, state))
             self._write_checkpoint(day, state)
         mismatches = self._compare_content_hashes(expected, from_day, current)

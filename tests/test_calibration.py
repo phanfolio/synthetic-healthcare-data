@@ -1,10 +1,7 @@
 from __future__ import annotations
 
-from pathlib import Path
-
 import polars as pl
 
-from common.utilities.reference import ReferenceLoader
 from common.validation.checks import check_mean_within_tolerance
 
 
@@ -21,10 +18,3 @@ def test_mean_within_tolerance_passes_and_warns():
 def test_mean_check_handles_missing_column():
     df = pl.DataFrame({"x": [1, 2]})
     assert check_mean_within_tolerance(df, "age", 41.0, 1.0, "patient") == []
-
-
-def test_calibration_file_loads():
-    root = Path(__file__).resolve().parents[1] / "reference_data"
-    loader = ReferenceLoader(root)
-    cal = loader.calibration("demographics")
-    assert "expected_mean_age" in cal

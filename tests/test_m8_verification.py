@@ -25,23 +25,19 @@ from common.validation.leakage import (
     check_no_latent_in_landing,
 )
 from common.validation.reconcile import reconcile_batch
+from projects.registry import PROJECTS
 
 REPO = Path(__file__).resolve().parents[1]
+ENGINE_PROJECTS = list(PROJECTS)
 
 
 def _project_definitions():
-    from projects.behavioral_telehealth.project import DEFINITION as BT
-    from projects.hospital_system.project import DEFINITION as HS
-
-    return {"hospital_system": HS, "behavioral_telehealth": BT}
+    return {slug: info.definition() for slug, info in PROJECTS.items()}
 
 
 def _small_runner(tmp_path: Path, project: str, *, defects: bool, days: int = 20) -> ProjectRunner:
     run: dict[str, Any] = yaml.safe_load((REPO / f"projects/{project}/run.yaml").read_text())
-    small = {
-        "hospital_system": "tests/fixtures/hospital_small.yaml",
-        "behavioral_telehealth": "tests/fixtures/telehealth_small.yaml",
-    }[project]
+    small = PROJECTS[project].small_fixture
     run["model_config"] = small
     run["output"]["root"] = str(tmp_path / "out")
     run["simulation"]["start_date"] = "2025-01-01"
@@ -61,7 +57,7 @@ def _small_runner(tmp_path: Path, project: str, *, defects: bool, days: int = 20
     return runner
 
 
-@pytest.mark.parametrize("project", ["hospital_system", "behavioral_telehealth"])
+@pytest.mark.parametrize("project", ENGINE_PROJECTS)
 def test_consumer_emulation_defects_off_exact(tmp_path: Path, project: str) -> None:
     """§9.7 MUST: with defects off, emulation equals `shd truth` exactly."""
     runner = _small_runner(tmp_path / project, project, defects=False)
@@ -78,7 +74,7 @@ def test_consumer_emulation_defects_off_exact(tmp_path: Path, project: str) -> N
     assert not failures, failures[:5]
 
 
-@pytest.mark.parametrize("project", ["hospital_system", "behavioral_telehealth"])
+@pytest.mark.parametrize("project", ENGINE_PROJECTS)
 def test_consumer_emulation_defects_on_residuals_reported(tmp_path: Path, project: str) -> None:
     """§9.7 SHOULD: with defects on, differences concentrate on manifest rows."""
     runner = _small_runner(tmp_path / project, project, defects=True)
@@ -92,7 +88,7 @@ def test_consumer_emulation_defects_on_residuals_reported(tmp_path: Path, projec
             assert d["missing_from_emulation"] <= d["truth_rows"] * 0.05, (entity, d)
 
 
-@pytest.mark.parametrize("project", ["hospital_system", "behavioral_telehealth"])
+@pytest.mark.parametrize("project", ENGINE_PROJECTS)
 def test_leakage_clean_on_recent_batches(project: str) -> None:
     """§9.4 on the bootstrapped deliveries (if present)."""
     run_path = REPO / f"projects/{project}/run.yaml"

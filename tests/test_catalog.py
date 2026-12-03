@@ -21,17 +21,15 @@ from common.validation.catalog_checks import (
     check_catalog_frame,
     lint_catalog,
 )
-from projects.behavioral_telehealth.catalog import ID_PREFIXES as BT_PREFIXES
-from projects.behavioral_telehealth.catalog import TELEHEALTH_CATALOG
 from projects.hospital_system.catalog import HOSPITAL_CATALOG
-from projects.hospital_system.catalog import ID_PREFIXES as HS_PREFIXES
+from projects.registry import PROJECTS
 
 REPO = Path(__file__).resolve().parent.parent
 
-CATALOGS = {
-    "hospital_system": HOSPITAL_CATALOG,
-    "behavioral_telehealth": TELEHEALTH_CATALOG,
-}
+CATALOGS = {slug: info.catalog() for slug, info in PROJECTS.items()}
+
+#: (ID prefixes, required namespace letter) per project (ADR-009).
+PREFIXES = {slug: (info.id_prefixes(), info.id_letter) for slug, info in PROJECTS.items()}
 
 
 # ---------------------------------------------------------------------------
@@ -55,6 +53,10 @@ def test_catalog_has_a_primary_key_named_entity_id(project: str) -> None:
         "routing_decision": ["decision_id"],
         "appointment_offer": ["offer_id"],
     }
+    # The exceptions are the telehealth/hospital plan's; newer projects
+    # (dental) follow the plain `<entity>_id` rule even for the same names.
+    if project not in ("behavioral_telehealth", "hospital_system"):
+        sanctioned = {}
     for name, spec in CATALOGS[project].items():
         pks = spec.primary_keys()
         assert len(pks) == 1, f"{name}: exactly one PK column"
@@ -66,8 +68,7 @@ def test_catalog_has_a_primary_key_named_entity_id(project: str) -> None:
 
 @pytest.mark.parametrize("project", list(CATALOGS))
 def test_catalog_prefixes_are_namespaced(project: str) -> None:
-    prefixes = HS_PREFIXES if project == "hospital_system" else BT_PREFIXES
-    want = "H" if project == "hospital_system" else "T"
+    prefixes, want = PREFIXES[project]
     for entity, prefix in prefixes.items():
         assert entity in CATALOGS[project], f"{entity}: prefix declared but not in catalog"
         # ADR-009 exception: slots use the content-derived SLOT_ prefix (their
@@ -378,7 +379,7 @@ def test_telehealth_legacy_ri_checks_covered_by_catalog() -> None:
         if new_fk is None:
             continue  # intentionally dropped with the legacy model
         new_parent = _BT_PARENT_ALIASES.get(parent, parent)
-        spec = TELEHEALTH_CATALOG[new_child]
+        spec = CATALOGS["behavioral_telehealth"][new_child]
         f = spec.field(new_fk)
         assert f is not None and f.foreign_key == f"{new_parent}.{pk}", (
             f"legacy RI {child}.{fk}->{parent}.{pk} not covered by {new_child}.{new_fk}"

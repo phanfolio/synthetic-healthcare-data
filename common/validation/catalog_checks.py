@@ -12,11 +12,14 @@ Two layers:
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+
 import polars as pl
 
 from common.schemas.dataset import (
     TIMESTAMP_DTYPES,
     DatasetSpec,
+    LoadClass,
 )
 from common.validation.checks import Finding
 
@@ -156,20 +159,87 @@ def _dtype_finding(
     )
 
 
+def fk_targets(catalog: dict[str, DatasetSpec]) -> dict[str, set[str]]:
+    """``entity -> {field}`` for every column some implemented child FK points at."""
+    targets: dict[str, set[str]] = {}
+    for spec in catalog.values():
+        if spec.status != "implemented":
+            continue
+        for _col, target in spec.foreign_keys():
+            ent, _, fld = target.partition(".")
+            targets.setdefault(ent, set()).add(fld)
+    return targets
+
+
+class KnownKeys:
+    """Cumulative parent-key sets, advanced one delivered batch at a time.
+
+    A child FK is valid if its parent key was delivered in ANY batch up to and
+    including the one being checked (day-0 reference/snapshot tables and
+    entity rows from prior days are legitimate parents). Only FK-target
+    columns are retained and each batch is read once, so a full-history
+    validation stays linear in the number of batches.
+    """
+
+    def __init__(self, catalog: dict[str, DatasetSpec]) -> None:
+        self._targets = fk_targets(catalog)
+        self._keys: dict[str, pl.Series] = {}
+
+    def update(self, frames: Mapping[str, pl.DataFrame]) -> None:
+        for ent, fields in self._targets.items():
+            frame = frames.get(ent)
+            if frame is None:
+                continue
+            for fld in fields:
+                if fld not in frame.columns:
+                    continue
+                new = frame[fld].drop_nulls().unique()
+                key = f"{ent}.{fld}"
+                old = self._keys.get(key)
+                self._keys[key] = new if old is None else pl.concat([old, new]).unique()
+
+    def as_mapping(self) -> Mapping[str, pl.Series]:
+        return self._keys
+
+
+def _version_cols(spec: DatasetSpec, cols: set[str]) -> list[str]:
+    """Columns that distinguish legitimate versions of one key (landing contract).
+
+    Entity tables deliver one row per change (I then U, possibly in one batch),
+    so the identity of a row is (key, ``source_updated_at``). Snapshot and
+    reference tables deliver one image per key *per batch*. Event tables are
+    append-only: the key alone must be unique.
+    """
+    if spec.load_class is LoadClass.entity:
+        return [c for c in ("source_updated_at",) if c in cols]
+    if spec.load_class in (LoadClass.snapshot, LoadClass.reference):
+        return [c for c in ("_batch_id",) if c in cols]
+    return []
+
+
 def check_catalog_frame(
     frame: pl.DataFrame,
     spec: DatasetSpec,
     parents: dict[str, pl.DataFrame] | None = None,
+    known_keys: Mapping[str, pl.Series] | None = None,
 ) -> list[Finding]:
-    """Validate a frame against its catalog spec (PK, unique, required, dtype, domain, FK)."""
+    """Validate a frame against its catalog spec (PK, unique, required, dtype, domain, FK).
+
+    FKs resolve against ``parents`` (frames of the same batch) UNION
+    ``known_keys`` (``"entity.field"`` -> key values delivered in earlier
+    batches, see :class:`KnownKeys`). PK/unique-key uniqueness is per
+    row-version, see :func:`_version_cols`.
+    """
     findings: list[Finding] = []
     parents = parents or {}
+    known_keys = known_keys or {}
     cols = set(frame.columns)
+    versions = _version_cols(spec, cols)
 
     # PK uniqueness (missing PK column is a required-field finding too).
     pks = spec.primary_keys()
     if pks and set(pks) <= cols:
-        dup = frame.group_by(pks).len().filter(pl.col("len") > 1)
+        dup = frame.group_by([*pks, *versions]).len().filter(pl.col("len") > 1)
         if dup.height:
             extra = int(dup["len"].sum() - dup.height)
             findings.append(
@@ -184,7 +254,7 @@ def check_catalog_frame(
     # Unique keys.
     for uk in spec.unique_keys:
         if set(uk) <= cols:
-            dup = frame.group_by(uk).len().filter(pl.col("len") > 1)
+            dup = frame.group_by([*uk, *versions]).len().filter(pl.col("len") > 1)
             if dup.height:
                 extra = int(dup["len"].sum() - dup.height)
                 findings.append(
@@ -250,12 +320,22 @@ def check_catalog_frame(
             continue
         fk_entity, _, fk_field = target.partition(".")
         parent = parents.get(fk_entity)
-        if parent is None or fk_field not in parent.columns:
+        has_col = parent is not None and fk_field in parent.columns
+        parent_vals = parent[fk_field] if parent is not None and has_col else None
+        prior = known_keys.get(target)
+        if parent_vals is None and prior is None:
             continue
         child = frame[fk_col].drop_nulls()
         if child.len() == 0:
             continue
-        orphans = child.is_in(parent[fk_field].unique()).not_()
+        valid = (
+            parent_vals
+            if prior is None
+            else prior
+            if parent_vals is None
+            else pl.concat([prior, parent_vals.cast(prior.dtype)])
+        )
+        orphans = child.is_in(valid.unique().implode()).not_()
         n = int(orphans.sum())
         if n:
             findings.append(

@@ -15,6 +15,7 @@ import polars as pl
 from common.contract import layout
 from common.contract.batch import batch_id_for
 from common.validation.catalog_checks import check_catalog_frame
+from common.validation.engine_validation import validate_batch
 from common.validation.report import Finding, ValidationReport
 
 
@@ -25,19 +26,9 @@ def _read_parquet(storage: Any, rel: str) -> pl.DataFrame:
 def reconcile_batch(runner: Any, batch_date: date) -> ValidationReport:
     """Validate landing vs ground truth and reconcile every finding (M5-4)."""
     report = ValidationReport()
-    batch_id = batch_id_for(runner.run.prefix, batch_date)
-
-    # Ground truth: clean mirror — must have ZERO findings.
-    gt_frames: dict[str, pl.DataFrame] = {}
-    for name, spec in runner.defn.catalog.items():
-        if spec.status != "implemented":
-            continue
-        rel = layout.ground_truth_part(spec.source_system, name, batch_date, batch_id)
-        if not runner.storage.exists(rel):
-            continue
-        gt_frames[name] = _read_parquet(runner.storage, rel)
-    for name, frame in gt_frames.items():
-        report.add_all(check_catalog_frame(frame, runner.defn.catalog[name], parents=gt_frames))
+    # Ground truth: clean mirror — must have ZERO findings. FKs resolve against
+    # parents delivered in earlier batches too (cumulative key sets).
+    report.add_all(validate_batch(runner, batch_date).findings)
 
     # Landing: findings are expected exactly where defects were injected.
     # Manifests cumulatively: a day-0 `missing` defect nulls a cell that

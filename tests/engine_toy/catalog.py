@@ -124,6 +124,7 @@ QUEUE_SNAPSHOT = DatasetSpec(
     native_format="csv",
     status="implemented",
     snapshot_cadence="weekly",
+    snapshot_mode="periodic_row",  # one new row per week; history must not be re-sent
     fields=[
         _f("queue_snapshot_id", "Utf8", "Snapshot identifier (TOYQ_ prefix).", pk=True),
         _f("snapshot_date", "Date", "Business date of the snapshot."),

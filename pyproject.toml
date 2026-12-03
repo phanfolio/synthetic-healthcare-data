@@ -23,6 +23,7 @@ dev = [
     "pytest",
     "ruff",
     "mypy",
+    "types-PyYAML",
 ]
 
 [build-system]
@@ -40,12 +41,6 @@ target-version = "py311"
 # CO-5: extended rule set (was default rules only).
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "DTZ"]
 
-[tool.ruff.lint.per-file-ignores]
-# Owner's in-progress scratch profiler (untracked, authored outside this run;
-# it is under active parallel edit). Excluded so the repo gate stays green
-# while the owner works; remove this entry once the file settles.
-"scripts/profiler.py" = ["E731", "B023", "SIM115", "F541", "B007", "E501"]
-
 [tool.mypy]
 python_version = "3.11"
 warn_unused_ignores = true
@@ -58,6 +53,13 @@ files = [
     "common/simulation/kernel.py",
     "common/engine",
     "common/contract",
+    "projects/registry.py",
+    "projects/dental_outpatient/config",
+    "projects/dental_outpatient/model",
+    "projects/dental_outpatient/project.py",
+    "projects/dental_outpatient/catalog.py",
+    "common/schemas/helpers.py",
+    "common/utilities/money.py",
 ]
 # numpy/polars ship types via stubs or inline; keep the strict set small and quiet.
 [[tool.mypy.overrides]]

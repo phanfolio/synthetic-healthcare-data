@@ -214,6 +214,79 @@ def _supports_section(runner: ProjectRunner, first: date, last: date) -> list[st
         if claims.height:
             denied = claims.filter(pl.col("event_type") == "denied").height
             lines.append(f"- Revenue cycle: {claims.height} claim events, {denied} denials.")
+    elif runner.defn.name == "dental_outpatient":
+        reqs = _gt_all(runner, "appointment_request", first, last)
+        appts = _gt_all(runner, "appointment", first, last)
+        latest = (
+            appts.sort("source_updated_at").group_by("appointment_id").last()
+            if appts.height
+            else appts
+        )
+        unmet = (
+            reqs.filter(pl.col("disposition") == "no_acceptable_slot").height if reqs.height else 0
+        )
+        completed = latest.filter(pl.col("status_code") == "CMP").height if latest.height else 0
+        no_show = latest.filter(pl.col("status_code") == "BRK").height if latest.height else 0
+        lines.append(
+            f"- Demand & scheduling: {reqs.height} requests ({unmet} unmet), "
+            f"{latest.height} appointments ({completed} completed, {no_show} no-shows)."
+        )
+
+        enc = _gt_all(runner, "encounter", first, last)
+        pp = _gt_all(runner, "procedure_performed", first, last)
+        items = _gt_all(runner, "treatment_plan_item", first, last)
+        latest_items = (
+            items.sort("source_updated_at").group_by("treatment_plan_item_id").last()
+            if items.height
+            else items
+        )
+        backlog = (
+            latest_items.filter(
+                (pl.col("status") == "accepted") & pl.col("scheduled_appointment_id").is_null()
+            )
+            if latest_items.height
+            else latest_items
+        )
+        backlog_dollars = backlog["estimated_fee_cents"].sum() / 100.0 if backlog.height else 0.0
+        gross_dollars = pp["gross_charge_cents"].sum() / 100.0 if pp.height else 0.0
+        lines.append(
+            f"- Clinical & treatment plans: {enc.height} encounters, "
+            f"{pp.height} performed procedures (${gross_dollars:,.2f} gross production), "
+            f"{backlog.height} unscheduled accepted backlog items (${backlog_dollars:,.2f})."
+        )
+
+        claims = _gt_all(runner, "claim", first, last)
+        latest_claims = (
+            claims.sort("source_updated_at").group_by("claim_id").last()
+            if claims.height
+            else claims
+        )
+        adj = _gt_all(runner, "adjustment", first, last)
+        pay = _gt_all(runner, "payment", first, last)
+        ref = _gt_all(runner, "refund", first, last)
+        net_dollars = (
+            (pay["amount_cents"].sum() if pay.height else 0)
+            - (ref["amount_cents"].sum() if ref.height else 0)
+        ) / 100.0
+        adj_dollars = (adj["amount_cents"].sum() if adj.height else 0) / 100.0
+        lines.append(
+            f"- Revenue cycle & ledger: {latest_claims.height} claims, "
+            f"${adj_dollars:,.2f} in adjustments, ${net_dollars:,.2f} net collections "
+            f"({ref.height} overpayment refunds)."
+        )
+
+        recalls = _gt_all(runner, "recall", first, last)
+        latest_recalls = (
+            recalls.sort("source_updated_at").group_by("recall_id").last()
+            if recalls.height
+            else recalls
+        )
+        lapsed = (
+            latest_recalls.filter(pl.col("status") == "lapsed").height
+            if latest_recalls.height
+            else 0
+        )
+        lines.append(f"- Retention: {latest_recalls.height} recalls tracked ({lapsed} lapsed).")
     return lines or ["- (no entities delivered yet)"]
 
 
@@ -225,6 +298,14 @@ def _not_supported_section(runner: ProjectRunner) -> list[str]:
             "  sources (see docs/calibration.md).",
             "- The S-priority entities still marked `planned` in the catalog",
             "  (observation, procedure, ambulatory, GL extract, agency invoices).",
+        ]
+    if runner.defn.name == "dental_outpatient":
+        return [
+            "- Any claim requiring empirical calibration against a real dental group:",
+            "  fees, payer factors, procedure mixes and no-show rates are synthetic",
+            "  design choices documented in projects/dental_outpatient/config/assumptions.yaml.",
+            "- Operatory/chair-level room assignment, imaging/charting details, and",
+            "  multi-stage claim appeals or insurer recoupment clawbacks (deferred to P2).",
         ]
     return [
         "- Any claim requiring empirical calibration (denial rates, state demand):",

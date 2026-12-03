@@ -1,0 +1,9 @@
+person_id,record_type,code,description,date
+SYN-00001,condition,195967001,"Asthma (simplified)",2019-04-11
+SYN-00001,medication,1191,"Aspirin (simplified)",2019-04-11
+SYN-00002,condition,38341003,"Hypertension (simplified)",2017-08-02
+SYN-00002,observation,718-7,"Hemoglobin [Mass/volume] (simplified)",2017-08-02
+SYN-00003,allergy,232347008,"Dust allergy (simplified)",2021-01-20
+SYN-00003,condition,40055000,"Chronic sinusitis (simplified)",2021-01-20
+SYN-00004,medication,860975,"Ibuprofen (simplified)",2020-06-30
+SYN-00005,condition,44054006,"Diabetes type 2 (simplified)",2018-11-14
