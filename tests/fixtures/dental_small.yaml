@@ -1,0 +1,252 @@
+# Small-scale dental model config for fast engine tests. Paired with a run
+# starting 2025-01-01, every M1 change path fires inside the first 20 days:
+# a location announced (2025-01-06) and opened (2025-01-13), a region
+# reassignment published (2025-01-10, effective 2025-01-15) and the next
+# year's budget published (2025-01-10).
+home_timezone: America/Chicago
+
+organization:
+  state: TX
+  regions:
+    - {key: north, name: North}
+    - {key: south, name: South}
+  announce_days_before_open: 7
+  facilities:
+    - {key: alpha, name: Alpha Dental Studio, city: Alpha, region: north, operatories: 8, hours: standard, opening_date: 2018-01-08}
+    - {key: bravo, name: Bravo Dental Studio, city: Bravo, region: north, operatories: 6, hours: saturday, opening_date: 2019-03-04}
+    - {key: charlie, name: Charlie Dental Studio, city: Charlie, region: south, operatories: 7, hours: standard, opening_date: 2020-05-04}
+    - {key: delta, name: Delta Dental Studio, city: Delta, region: south, operatories: 5, hours: saturday, opening_date: 2025-01-13}
+  region_changes:
+    - {facility: bravo, to_region: south, effective: 2025-01-15, announce_days_before: 5}
+  hours_profiles:
+    standard:
+      - {weekday: 0, open: "08:00", close: "17:00"}
+      - {weekday: 1, open: "08:00", close: "17:00"}
+      - {weekday: 2, open: "08:00", close: "17:00"}
+      - {weekday: 3, open: "08:00", close: "17:00"}
+      - {weekday: 4, open: "08:00", close: "16:00"}
+    saturday:
+      - {weekday: 0, open: "08:00", close: "17:00"}
+      - {weekday: 1, open: "08:00", close: "17:00"}
+      - {weekday: 2, open: "08:00", close: "17:00"}
+      - {weekday: 3, open: "08:00", close: "17:00"}
+      - {weekday: 4, open: "08:00", close: "16:00"}
+      - {weekday: 5, open: "08:00", close: "13:00"}
+  holidays: [new_years_day, memorial_day, independence_day, labor_day, thanksgiving, day_after_thanksgiving, christmas_day]
+  holiday_years_ahead: 1
+
+procedures:
+  - {code: DIA-01, name: Comprehensive oral exam, category: diagnostic, minutes: 20, fee: 9500, roles: [dentist]}
+  - {code: DIA-02, name: Periodic oral exam, category: diagnostic, minutes: 10, fee: 6000, roles: [dentist]}
+  - {code: DIA-03, name: Limited problem-focused exam, category: diagnostic, minutes: 15, fee: 8500, roles: [dentist]}
+  - {code: DIA-11, name: Full-mouth radiograph series, category: diagnostic, minutes: 20, fee: 15000, roles: [hygienist, dental_assistant]}
+  - {code: DIA-12, name: Bitewing radiographs, category: diagnostic, minutes: 10, fee: 7000, roles: [hygienist, dental_assistant]}
+  - {code: PRV-01, name: Adult prophylaxis (cleaning), category: preventive, minutes: 45, fee: 11000, roles: [hygienist]}
+  - {code: PRV-02, name: Child prophylaxis (cleaning), category: preventive, minutes: 30, fee: 8000, roles: [hygienist]}
+  - {code: PRV-11, name: Fluoride varnish, category: preventive, minutes: 5, fee: 4000, roles: [hygienist, dental_assistant]}
+  - {code: PRV-21, name: Sealant per tooth, category: preventive, minutes: 10, fee: 5500, roles: [hygienist]}
+  - {code: RES-01, name: Composite filling one surface, category: restorative, minutes: 45, fee: 19000, roles: [dentist]}
+  - {code: RES-02, name: Composite filling multiple surfaces, category: restorative, minutes: 60, fee: 27000, roles: [dentist]}
+  - {code: PRS-01, name: Ceramic crown, category: prosthodontic, minutes: 90, fee: 125000, roles: [dentist]}
+  - {code: END-01, name: Root canal molar, category: endodontic, minutes: 90, fee: 110000, roles: [dentist]}
+  - {code: PER-01, name: Scaling and root planing per quadrant, category: periodontic, minutes: 60, fee: 25000, roles: [hygienist]}
+  - {code: PER-02, name: Periodontal maintenance, category: periodontic, minutes: 50, fee: 14000, roles: [hygienist]}
+  - {code: SRG-01, name: Simple extraction, category: oral_surgery, minutes: 30, fee: 17000, roles: [dentist]}
+  - {code: SRG-02, name: Surgical extraction, category: oral_surgery, minutes: 60, fee: 30000, roles: [dentist]}
+  - {code: IMP-01, name: Implant placement, category: implant, minutes: 120, fee: 230000, roles: [dentist]}
+  - {code: URG-01, name: Palliative emergency treatment, category: urgent, minutes: 30, fee: 13000, roles: [dentist]}
+
+payers:
+  - {name: Summit Dental PPO, financial_class: PPO, fee_factor: 0.72, not_covered: [IMP-01]}
+  - {name: Pioneer Dental HMO, financial_class: DHMO, fee_factor: 0.45, not_covered: [IMP-01]}
+  - {name: State Medicaid Dental, financial_class: MCD, fee_factor: 0.40, not_covered: [IMP-01, PRS-01]}
+  - {name: Self-pay, financial_class: CASH, fee_factor: 1.0, not_covered: []}
+fee_schedule_effective_from: 2025-01-01
+
+targets:
+  publish_month_day: "01-10"
+  publish_hour_local: 9
+  planned_visits_per_operatory_hour: 0.55
+  planned_production_per_visit: 32000
+  planned_collection_ratio: 0.68
+  planned_new_patient_share: 0.12
+  annual_growth: 1.04
+  facility_noise_sd: 0.03
+  monthly_factors: [0.97, 0.98, 1.03, 1.01, 1.00, 1.01, 1.02, 1.06, 0.99, 1.01, 0.96, 0.92]
+  ramp_by_month: [0.35, 0.50, 0.62, 0.72, 0.80, 0.86, 0.90, 0.94, 0.97, 1.00]
+
+demographics:
+  locale: en_US
+  sex: {M: 0.49, F: 0.51}
+  race: {White: 0.40, Hispanic: 0.40, Black: 0.12, Asian: 0.06, Other: 0.02}
+  age_groups:
+    - {label: child, min: 3, max: 17, weight: 0.22}
+    - {label: adult, min: 18, max: 64, weight: 0.63}
+    - {label: senior, min: 65, max: 90, weight: 0.15}
+
+# Rates are inflated so every workforce path (resignation, vacancy, vacation,
+# training, sick call, floating dentist) fires inside a 20-day test run.
+workforce:
+  per_operatory: {dentist: 0.25, hygienist: 0.34}
+  assistants_per_dentist: 1.5
+  part_time_share: {dentist: 0.20, hygienist: 0.35, dental_assistant: 0.20}
+  days_per_week: {full_time: 4, part_time: 3}
+  weekday_weights: [1.0, 1.0, 1.0, 1.0, 0.9, 0.5, 0.0]
+  max_shift_hours: 10
+  break_minutes: 60
+  break_min_shift_hours: 6
+  float_share_dentist: 0.5
+  availability_horizon_days: 14
+  publish_hour_local: 6
+  initial_tenure_years_max: 12
+  annual_turnover: {dentist: 3.0, hygienist: 4.0, dental_assistant: 6.0}
+  resignation_notice_days: 3
+  vacancy_days: {dentist: [4, 8], hygienist: [3, 6], dental_assistant: [2, 4]}
+  offer_lead_days: 2
+  new_location:
+    hire_lead_days: 5
+    initial_staffing_share: 0.6
+    full_staffing_month: 0
+  time_off:
+    vacation_days_per_year: 60
+    vacation_block_days: [2, 4]
+    vacation_lead_days: [2, 10]
+    training_days_per_year: 12
+    training_lead_days: [2, 10]
+    sick_days_per_year: 12
+    working_days_per_year: 200
+
+patients:
+  panel_per_operatory: 40
+  last_visit_days_max: 200
+  registered_years_max: 8
+  payer_weights: [0.40, 0.20, 0.20, 0.20]
+  no_show_propensity_beta: [2.0, 8.0]
+  recall_compliance_beta: [6.0, 3.0]
+
+scheduling:
+  grid_minutes: 10
+  appointment_minutes: {new_patient: 60, hygiene_recall: 60, urgent: 30, restorative: 60}
+  appointment_role: {new_patient: hygienist, hygiene_recall: hygienist, urgent: dentist, restorative: dentist}
+  new_patients_per_operatory_day: 0.22
+  urgent_per_operatory_day: 0.10
+  urgent_existing_patient_share: 0.7
+  weekday_factors: [1.15, 1.05, 1.0, 1.0, 0.9, 0.45, 0.3]
+  monthly_factors: [1.05, 1.0, 1.02, 1.0, 0.98, 0.97, 1.02, 1.08, 0.98, 1.0, 0.95, 0.9]
+  request_hours: [7, 19]
+  earliest_offset_days: {new_patient: 1, hygiene_recall: 1, urgent: 0, restorative: 1}
+  max_wait_days: {new_patient: [7, 30], hygiene_recall: [10, 42], urgent: [0, 2], restorative: [5, 14]}
+  same_day_lead_minutes: 30
+  channels:
+    new_patient: {phone: 0.5, web: 0.5}
+    hygiene_recall: {recall_outreach: 0.6, phone: 0.3, web: 0.1}
+    urgent: {phone: 0.8, walk_in: 0.2}
+    restorative: {treatment_plan: 0.85, phone: 0.15}
+
+# Cancellation and recall rates are inflated so every path fires in 20 days.
+attendance:
+  confirm_days_before: 2
+  confirm_rate: 0.75
+  cancel_rate: 0.35
+  reschedule_share: 0.6
+  reschedule_delay_days: [1, 7]
+  no_show_base: 0.15
+  no_show_lead_per_day: 0.006
+  no_show_confirmed_multiplier: 0.5
+  no_show_weekday_factors: [1.3, 1.0, 0.9, 1.0, 1.3, 0.8, 1.0]
+  no_show_max: 0.6
+  facility_no_show_multiplier: {}
+  arrive_minutes_before: 10
+
+recall:
+  interval_days: 182
+  request_lead_days: [0, 28]
+  retry_days: 3
+  lapse_after_days: 5
+
+# Clinical and billing rates are compressed/inflated so diagnosis, acceptance,
+# restorative booking, claim adjudication, denials, patient payments, refunds
+# and small-balance write-offs all fire inside a 20-day fixture run.
+clinical:
+  chart_close_lag_minutes: [5, 30]
+  perio_patient_share: 0.20
+  exam_codes: [DIA-01, DIA-02, DIA-03]
+  visit_templates:
+    hygiene_recall:
+      - {code: DIA-02, probability: 0.95, quantity: 1}
+      - {code: PRV-01, probability: 1.0, quantity: 1, age_groups: [adult, senior], non_perio_only: true}
+      - {code: PRV-02, probability: 1.0, quantity: 1, age_groups: [child]}
+      - {code: PER-02, probability: 1.0, quantity: 1, age_groups: [adult, senior], perio_only: true}
+      - {code: DIA-12, probability: 0.50, quantity: 1}
+      - {code: PRV-11, probability: 0.60, quantity: 1, age_groups: [child]}
+    new_patient:
+      - {code: DIA-01, probability: 1.0, quantity: 1}
+      - {code: DIA-11, probability: 0.85, quantity: 1, age_groups: [adult, senior]}
+      - {code: DIA-12, probability: 0.90, quantity: 1, age_groups: [child]}
+      - {code: PRV-01, probability: 0.90, quantity: 1, age_groups: [adult, senior]}
+      - {code: PRV-02, probability: 0.95, quantity: 1, age_groups: [child]}
+    urgent:
+      - {code: DIA-03, probability: 1.0, quantity: 1}
+      - {code: URG-01, probability: 0.85, quantity: 1}
+      - {code: DIA-12, probability: 0.60, quantity: 1}
+  findings:
+    - {code: END-01, probability: 0.10, max_quantity: 1, priority: 1, tooth_kind: tooth}
+    - {code: SRG-01, probability: 0.10, max_quantity: 1, priority: 2, tooth_kind: tooth}
+    - {code: RES-01, probability: 0.45, max_quantity: 2, priority: 3, tooth_kind: tooth}
+    - {code: RES-02, probability: 0.25, max_quantity: 2, priority: 3, tooth_kind: tooth}
+    - {code: PER-01, probability: 0.15, max_quantity: 2, priority: 4, tooth_kind: quadrant}
+    - {code: PRS-01, probability: 0.20, max_quantity: 1, priority: 5, tooth_kind: tooth}
+    - {code: IMP-01, probability: 0.10, max_quantity: 1, priority: 6, tooth_kind: tooth}
+  urgent_finding_multiplier: 1.5
+  acceptance_base:
+    restorative: 0.80
+    endodontic: 0.75
+    periodontic: 0.70
+    oral_surgery: 0.80
+    prosthodontic: 0.60
+    implant: 0.50
+  acceptance_cost_elasticity: 0.000002
+  acceptance_min_probability: 0.20
+  decision_days: [0, 2]
+  accepted_never_scheduled_share: 0.15
+  max_restorative_visit_minutes: 90
+  rerequest_days: 2
+
+billing:
+  coverage_pct:
+    diagnostic: 1.00
+    preventive: 1.00
+    restorative: 0.80
+    endodontic: 0.80
+    periodontic: 0.80
+    oral_surgery: 0.80
+    urgent: 0.80
+    prosthodontic: 0.50
+    implant: 0.50
+  claim_submit_lag_days: [0, 1]
+  adjudication_lag_days:
+    PPO: [2, 5]
+    DHMO: [2, 6]
+    MCD: [3, 7]
+  insurance_payment_lag_days: [1, 3]
+  denial_rate:
+    PPO: 0.12
+    DHMO: 0.15
+    MCD: 0.18
+  denial_reason_weights:
+    frequency_limit: 0.35
+    missing_documentation: 0.30
+    non_covered_benefit: 0.20
+    prior_authorization_required: 0.15
+  pay_at_checkout_rate: 0.85
+  estimate_error_sd: 0.35
+  patient_statement_lag_days: [2, 5]
+  patient_pay_rate: 0.75
+  patient_partial_payment_share: 0.25
+  patient_partial_fraction_range: [0.35, 0.75]
+  patient_method_weights: {card: 0.75, cash: 0.15, check: 0.10}
+  insurance_method_weights: {eft: 0.85, check: 0.15}
+  refund_lag_days: [1, 3]
+  small_balance_threshold_cents: 5000
+  small_balance_days: 6
+  self_pay_courtesy_rate: 0.10

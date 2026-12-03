@@ -84,6 +84,12 @@ Every problem the checks find in the delivered files must match a row in the
 check, because it points to a bug in the generator. The clean ground truth must pass
 with zero errors.
 
+Two rules keep that fair. A foreign key is valid if its parent was delivered in **any**
+batch up to and including the one being checked, so day-0 reference tables and rows from
+earlier days count as parents. A primary key must be unique per row version: entity tables
+may deliver several versions of one key in a batch (told apart by `source_updated_at`),
+snapshot and reference tables one image per key per batch, and event tables one row per key.
+
 ## Are the numbers realistic?
 
 Key rates, such as occupancy, average length of stay, and no-show rate, are measured on

@@ -43,7 +43,7 @@ def test_every_service_references_a_prior_arrival(toy_runner) -> None:
     services = pl.concat(
         [_read_all(toy_runner, d, "service") for d in days if _exists(toy_runner, d, "service")]
     )
-    orphan = services.filter(~pl.col("arrival_id").is_in(arrivals["arrival_id"]))
+    orphan = services.filter(~pl.col("arrival_id").is_in(arrivals["arrival_id"].implode()))
     assert orphan.height == 0
     # Completion never precedes its arrival.
     joined = services.join(

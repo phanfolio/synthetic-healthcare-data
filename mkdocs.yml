@@ -3,7 +3,7 @@
 # Strict build:   uv run --extra docs mkdocs build --strict
 site_name: Synthetic Healthcare Data
 site_description: >-
-  Realistic, made-up healthcare data, built to be a little messy on purpose: two fictional
+  Realistic, made-up healthcare data, built to be a little messy on purpose: three fictional
   organizations simulated one day at a time and delivered as dated files with logged flaws.
 repo_url: https://github.com/phanfolio/synthetic-healthcare-data
 repo_name: synthetic-healthcare-data
@@ -90,15 +90,19 @@ nav:
       - Data dictionary:
           - Hospital system: data-dictionary/hospital_system.md
           - Behavioral telehealth: data-dictionary/behavioral_telehealth.md
+          - Dental outpatient: data-dictionary/dental_outpatient.md
       - Entity diagrams:
           - Hospital system: erd/hospital_system.md
           - Behavioral telehealth: erd/behavioral_telehealth.md
+          - Dental outpatient: erd/dental_outpatient.md
       - Business processes:
           - Hospital system: processes/hospital_system.md
           - Behavioral telehealth: processes/behavioral_telehealth.md
+          - Dental outpatient: processes/dental_outpatient.md
       - Assumptions:
           - Hospital system: assumptions/hospital_system.md
           - Behavioral telehealth: assumptions/behavioral_telehealth.md
+          - Dental outpatient: assumptions/dental_outpatient.md
       - Example records:
           - Hospital system: examples/hospital_system.md
           - Behavioral telehealth: examples/behavioral_telehealth.md

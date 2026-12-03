@@ -47,5 +47,17 @@ sections: "What the data supports" and "What the data does NOT support".
 | 10 | What inputs does a staffed-bed allocation model need? | Staffing requirements, qualifications, the float pool, and budgets | Present for every unit |
 | 11 | Are the metrics governed consistently? | Whether keys resolve across all source systems | 100% of keys resolve in the clean data |
 
+## Dental outpatient
+
+| # | Question | Where the answer comes from | What counts as a pass |
+|---|---|---|---|
+| 1 | Which locations miss target, and why? | `location_target` vs `procedure_performed` (gross production), `payment` − `refund` (net collections), `encounter` (completed visits), and `appointment_request` (new patients), rolled up via `facility_region_assignment` (SCD2) | Attainment and collection ratios vary across locations and regions (with the South-region decline discoverable) |
+| 2 | Are schedules full and providers productive? | `provider_availability` (published clinical vs cancelled time), `appointment` (booked and completed minutes, `BRK`/`CXP`/`CXO`/`RSC`), `encounter`, and `procedure_performed` (rendering provider attribution) | Fill rate, utilization, production per hour, production per chair, and visits per provider-day are computable by role (`dentist` vs `hygienist`) |
+| 3 | How much diagnosed treatment never gets scheduled? | `treatment_plan` and `treatment_plan_item` (`presented` → `accepted`/`declined` → `scheduled` → `completed`, with `estimated_fee_cents` and `estimated_patient_cents`) | Case acceptance rate varies with patient out-of-pocket cost and unscheduled accepted backlog ($) is positive |
+| 4 | Are patients returning for hygiene? | `recall` (`pending` → `scheduled` → `completed` / `lapsed`, 182-day interval linked via `origin_appointment_id` and `scheduled_appointment_id`) | Recall completion and lapse rates are measurable over due cohorts |
+| 5 | Where is money stuck or lost? | `procedure_performed` (gross charge), `claim` and `claim_line` (submitted/adjudicated timestamps, denials by reason and payer class), `adjustment` (`contractual`, `denial_write_off`, `small_balance_write_off`, `courtesy`), `payment`, `payment_allocation`, and `refund` (`patient_overpayment`) | Per-line open balance reconciles in exact integer cents (`gross - adjustments - allocations >= 0`) and supports 0–30 / 31–60 / 61–90 / 90+ day A/R aging and payer lag analysis |
+| 6 | How do new locations ramp up? | `facility` (`planned` → `open`, `opening_date`, `operatory_count`), `provider` and `provider_facility_assignment` (initial lean staffing + month-4 top-up), and `location_target` (`FY…-v1.1` budget amendments) | Stonebridge and Timber Creek ramp from opening through steady state |
+| 7 | Is the front desk converting demand into visits fast enough? | `appointment_request` (`booked` vs `no_acceptable_slot`, `earliest_date`, `first_available_date`, `channel`, `is_new_patient`, `treatment_plan_id`) | Request-to-booking conversion, unmet demand, and days-to-first-available are measurable by location and visit type |
+
 See [How realistic is it?](../concepts/calibration.md) for how close the numbers are to real-world
 ranges. Not every measured result sits inside its target band, and the report says so.

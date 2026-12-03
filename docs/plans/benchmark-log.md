@@ -6,7 +6,9 @@ memory (PLAN rule 0.2.3).
 
 ## Before (M0-6, legacy one-shot pipelines, 2026-11-28)
 
-`uv run python scripts/bench.py --suite before`
+Historical: the legacy one-shot pipelines and the `--suite before` option
+were retired, so these numbers can no longer be reproduced; they are kept as
+the recorded baseline.
 
 ```
 project                  profile        seconds         rows
@@ -57,7 +59,7 @@ accumulation) and for the M8-3 scaling budget test (each doubling ≤ 2.5×;
 
 ## After (M8-3, live-forward engine, measured 2026-11-29)
 
-`uv run python scripts/bench.py --suite after` (idle machine, final code):
+`uv run python scripts/bench.py` (the engine suite, formerly `--suite after`; idle machine, final code):
 
 ```
 project                  profile        seconds         rows

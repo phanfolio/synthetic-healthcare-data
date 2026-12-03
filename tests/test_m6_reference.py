@@ -13,6 +13,7 @@ from common.config.assumptions import (
     missing_entries,
 )
 from common.reference.registry import lint_registry, load_registry
+from projects.registry import PROJECTS
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -33,16 +34,7 @@ def test_registry_covers_spec_sources() -> None:
 
 @pytest.mark.parametrize(
     ("config_path", "sidecar_path"),
-    [
-        (
-            "projects/hospital_system/config/default.yaml",
-            "projects/hospital_system/config/assumptions.yaml",
-        ),
-        (
-            "projects/behavioral_telehealth/config/engine.yaml",
-            "projects/behavioral_telehealth/config/assumptions.yaml",
-        ),
-    ],
+    [(info.model_config, info.assumptions) for info in PROJECTS.values()],
 )
 def test_every_config_leaf_has_an_assumption(config_path: str, sidecar_path: str) -> None:
     config = yaml.safe_load((REPO / config_path).read_text())
@@ -53,10 +45,7 @@ def test_every_config_leaf_has_an_assumption(config_path: str, sidecar_path: str
 
 
 def test_no_empirical_tag_without_provenance() -> None:
-    for sidecar_path in (
-        "projects/hospital_system/config/assumptions.yaml",
-        "projects/behavioral_telehealth/config/assumptions.yaml",
-    ):
+    for sidecar_path in (info.assumptions for info in PROJECTS.values()):
         sidecar = load_sidecar(REPO / sidecar_path)
         for key, entry in sidecar.items():
             if entry.get("tag") in ("empirical", "derived"):

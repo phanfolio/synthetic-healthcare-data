@@ -87,7 +87,7 @@ def init_state(ctx: Ctx, run_config: ProjectRunConfig) -> Emissions:
 
     ensure_state_stores(ctx.state)
     params = ctx.model_params
-    rows = build_day0_rows(params)
+    rows = build_day0_rows(params, ctx.day)
 
     # State caches (persisted in checkpoints via SimState.meta).
     meta = ctx.state.meta
@@ -97,6 +97,7 @@ def init_state(ctx: Ctx, run_config: ProjectRunConfig) -> Emissions:
     meta["department_employees"] = {}
     meta["float_by_unit"] = {}
     meta["employee_type"] = {}
+    meta["evs_by_facility"] = {}
     meta["beds"] = {}
     meta["compatibility"] = {}
     # JSON-native ordered set (dict keys); a Python set would serialize
@@ -160,6 +161,9 @@ def init_state(ctx: Ctx, run_config: ProjectRunConfig) -> Emissions:
         )
     for emp in rows["employee"]:
         meta["employee_type"][emp["employee_id"]] = emp["employment_type"]
+        if emp["role"] == "evs":
+            evs_facility = meta["departments"][emp["home_department_id"]]["facility_id"]
+            meta["evs_by_facility"].setdefault(evs_facility, []).append(emp["employee_id"])
         meta["department_employees"].setdefault(emp["home_department_id"], []).append(emp)
         if emp["employment_type"] == "float":
             dept_unit = meta["departments"].get(emp["home_department_id"], {}).get("unit_type")

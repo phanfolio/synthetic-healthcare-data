@@ -8,70 +8,9 @@ does not yet emit carry ``status="planned"``; M3 flips each to
 
 from __future__ import annotations
 
-from common.schemas.dataset import DatasetSpec, FieldSpec, LoadClass, TsRole
-
-# ---------------------------------------------------------------------------
-# field/spec helpers keep the declarations readable
-
-
-def _f(
-    name: str,
-    dtype: str,
-    description: str,
-    *,
-    required: bool = True,
-    pk: bool = False,
-    fk: str | None = None,
-    ts: TsRole | None = None,
-    domain: list[str] | None = None,
-    defect_eligible: bool = True,
-    pii: bool = False,
-) -> FieldSpec:
-    return FieldSpec(
-        name=name,
-        dtype=dtype,
-        description=description,
-        required=required,
-        primary_key=pk,
-        foreign_key=fk,
-        ts_role=ts,
-        domain=domain,
-        defect_eligible=defect_eligible,
-        pii_synthetic=pii,
-    )
-
-
-def _spec(
-    name: str,
-    system: str,
-    load: LoadClass,
-    grain: str,
-    purpose: str,
-    update: str,
-    native: str,
-    *fields: FieldSpec,
-    status: str = "implemented",
-    imperfections: list[str] | None = None,
-    uses: list[str] | None = None,
-    unique_keys: list[list[str]] | None = None,
-    cadence: str | None = None,
-) -> DatasetSpec:
-    return DatasetSpec(
-        name=name,
-        source_system=system,
-        load_class=load,
-        grain=grain,
-        business_purpose=purpose,
-        update_behavior=update,
-        known_imperfections=imperfections or [],
-        downstream_uses=uses or [],
-        unique_keys=unique_keys or [],
-        native_format=native,  # type: ignore[arg-type]
-        status=status,  # type: ignore[arg-type]
-        snapshot_cadence=cadence,  # type: ignore[arg-type]
-        fields=list(fields),
-    )
-
+from common.schemas.dataset import DatasetSpec, LoadClass, TsRole
+from common.schemas.helpers import dataset_spec as _spec
+from common.schemas.helpers import field_spec as _f
 
 # ---------------------------------------------------------------------------
 # org_system
@@ -1618,7 +1557,17 @@ STAFFING_COST = _spec(
     ),
     _f("hours", "Float64", "Paid hours."),
     _f("rate", "Float64", "Base hourly rate applied."),
-    _f("cost", "Float64", "Total cost (hours x rate x multiplier)."),
+    _f(
+        "cost",
+        "Float64",
+        "Total cost (hours x rate x multiplier). Deprecated for arithmetic: use cost_cents.",
+    ),
+    _f(
+        "cost_cents",
+        "Int64",
+        "Total cost (hours x rate x multiplier) in integer USD cents (exact; prefer this column "
+        "for sums and reconciliation).",
+    ),
     _f(
         "occurred_at",
         "DatetimeUTC",
@@ -1661,8 +1610,29 @@ ENCOUNTER_CHARGE = _spec(
     _f("service_date", "Date", "Business date the charge belongs to."),
     _f("code", "Utf8", "Charge-master code (hypothetical)."),
     _f("quantity", "Int32", "Units charged."),
-    _f("unit_charge", "Float64", "Hypothetical unit price from the charge master."),
-    _f("total_charge", "Float64", "quantity x unit_charge."),
+    _f(
+        "unit_charge",
+        "Float64",
+        "Hypothetical unit price from the charge master. Deprecated for arithmetic: use "
+        "unit_charge_cents.",
+    ),
+    _f(
+        "unit_charge_cents",
+        "Int64",
+        "Hypothetical unit price from the charge master in integer USD cents (exact; prefer this "
+        "column for sums and reconciliation).",
+    ),
+    _f(
+        "total_charge",
+        "Float64",
+        "quantity x unit_charge. Deprecated for arithmetic: use total_charge_cents.",
+    ),
+    _f(
+        "total_charge_cents",
+        "Int64",
+        "quantity x unit_charge in integer USD cents (exact; prefer this column for sums and "
+        "reconciliation).",
+    ),
     _f(
         "occurred_at",
         "DatetimeUTC",
@@ -1690,8 +1660,30 @@ DEPARTMENT_BUDGET = _spec(
     _f("department_budget_id", "Utf8", "Budget row identifier (HBDG_ prefix).", pk=True),
     _f("cost_center_id", "Utf8", "Budgeted cost center.", fk="cost_center.cost_center_id"),
     _f("month", "Date", "First day of the budget month."),
-    _f("labor_budget", "Float64", "Hypothetical monthly labor budget (USD)."),
-    _f("supplies_budget", "Float64", "Hypothetical monthly supplies budget (USD)."),
+    _f(
+        "labor_budget",
+        "Float64",
+        "Hypothetical monthly labor budget (USD). Deprecated for arithmetic: use "
+        "labor_budget_cents.",
+    ),
+    _f(
+        "labor_budget_cents",
+        "Int64",
+        "Hypothetical monthly labor budget in integer USD cents (exact; prefer this column for "
+        "sums and reconciliation).",
+    ),
+    _f(
+        "supplies_budget",
+        "Float64",
+        "Hypothetical monthly supplies budget (USD). Deprecated for arithmetic: use "
+        "supplies_budget_cents.",
+    ),
+    _f(
+        "supplies_budget_cents",
+        "Int64",
+        "Hypothetical monthly supplies budget in integer USD cents (exact; prefer this column for "
+        "sums and reconciliation).",
+    ),
 )
 
 GL_DEPARTMENT_EXPENSE = _spec(
@@ -1711,7 +1703,13 @@ GL_DEPARTMENT_EXPENSE = _spec(
         "GL account bucket.",
         domain=["labor_regular", "labor_overtime", "labor_agency", "supplies", "other"],
     ),
-    _f("amount", "Float64", "Actual expense (USD)."),
+    _f("amount", "Float64", "Actual expense (USD). Deprecated for arithmetic: use amount_cents."),
+    _f(
+        "amount_cents",
+        "Int64",
+        "Actual expense in integer USD cents (exact; prefer this column for sums and "
+        "reconciliation).",
+    ),
     _f(
         "occurred_at",
         "DatetimeUTC",
@@ -1743,7 +1741,17 @@ AGENCY_INVOICE = _spec(
     ),
     _f("invoice_date", "Date", "Invoice business date."),
     _f("hours", "Float64", "Agency hours billed."),
-    _f("amount", "Float64", "Invoice amount (hours x premium rate)."),
+    _f(
+        "amount",
+        "Float64",
+        "Invoice amount (hours x premium rate). Deprecated for arithmetic: use amount_cents.",
+    ),
+    _f(
+        "amount_cents",
+        "Int64",
+        "Invoice amount (hours x premium rate) in integer USD cents (exact; prefer this column "
+        "for sums and reconciliation).",
+    ),
     _f(
         "occurred_at",
         "DatetimeUTC",

@@ -18,6 +18,7 @@ from common.simulation.kernel import (
     PRIORITY_ARRIVAL,
 )
 from common.utilities.ids import IdAllocator
+from common.utilities.money import to_cents
 
 from ..catalog import ID_PREFIXES
 from .core import (
@@ -32,11 +33,18 @@ from .core import (
     REQUESTS,
     SLOTS,
     WAITLIST,
+    WEEK_BOOKED,
     Population,
     _dt,
+    block_slot,
     book_slot,
+    capacity_row,
     publish_slots_for_day,
     release_slot,
+    shortage_key,
+    shortage_providers,
+    unbook_week,
+    week_is_full,
 )
 
 US = 1_000_000
@@ -71,6 +79,12 @@ class TelehealthFlows:
         for sid in [s for s, v in slots.items() if v["start_us"] < day_start_us]:
             slot = slots.pop(sid)
             ctx.state.meta[OPEN_BY_PROVIDER].get(slot["provider_id"], {}).pop(sid, None)
+        # Weekly-cap counters for weeks that ended before today are dead weight.
+        week_floor = (ctx.day - timedelta(days=ctx.day.weekday())).isoformat()
+        booked_weeks = ctx.state.meta.setdefault(WEEK_BOOKED, {})
+        for key in [k for k in booked_weeks if k.rsplit("|", 1)[1] < week_floor]:
+            del booked_weeks[key]
+        self._apply_provider_shortage(ctx)
         self._publish_slot_horizon(ctx)
         self._draw_referrals(ctx)
         self._route_open_requests(ctx)
@@ -80,10 +94,129 @@ class TelehealthFlows:
         self._process_claim_lifecycle(ctx)
         self._expire_stale_requests(ctx)
 
+    def _apply_provider_shortage(self, ctx: Any) -> None:
+        """``provider_shortage``: affected providers drop out of the scenario window.
+
+        Open slots inside the window are blocked, booked appointments inside it are
+        cancelled by the provider and the patients re-enter routing as new requests
+        (new slots are skipped at publish time, see ``publish_slots_for_day``).
+        """
+        for spec in ctx.run.scenarios:
+            if spec.kind != "provider_shortage" or not spec.active_on(ctx.day):
+                continue
+            affected = shortage_providers(ctx, spec)
+            logged = ctx.state.meta.setdefault("shortage_logged", [])
+            if shortage_key(spec) not in logged:
+                logged.append(shortage_key(spec))
+                for provider_id in affected:
+                    ctx.emit(
+                        "latent/provider_shortage",
+                        {
+                            "scenario": spec.name,
+                            "provider_id": provider_id,
+                            "window_start": spec.start,
+                            "window_end": spec.end,
+                            "magnitude": spec.magnitude,
+                        },
+                    )
+            lo = int(ctx.local_dt(spec.start, time(0, 0)).timestamp() * US)
+            hi = (
+                int(ctx.local_dt(spec.end + timedelta(days=1), time(0, 0)).timestamp() * US)
+                if spec.end is not None
+                else None
+            )
+            members = set(affected)
+            for provider_id in affected:
+                open_slots = ctx.state.meta[OPEN_BY_PROVIDER].get(provider_id, {})
+                for sid, start_us in sorted(open_slots.items()):
+                    if start_us >= lo and (hi is None or start_us < hi):
+                        block_slot(ctx, sid)
+            for appointment in list(ctx.state.meta[APPOINTMENTS].values()):
+                if (
+                    appointment["provider_id"] not in members
+                    or appointment["status"] != "scheduled"
+                ):
+                    continue
+                if appointment["start_us"] >= lo and (hi is None or appointment["start_us"] < hi):
+                    self._cancel_for_provider(ctx, appointment)
+
+    def _cancel_for_provider(self, ctx: Any, appointment: dict[str, Any]) -> None:
+        """Provider-side cancellation; the patient re-enters routing (re-engagement)."""
+        now = ctx.now
+        provider = ctx.state.meta["providers"][appointment["provider_id"]]
+        slot = ctx.state.meta[SLOTS].get(appointment["slot_id"])
+        end_us = slot["end_us"] if slot else appointment["start_us"] + 30 * 60 * US
+        appointment["status"] = "cancelled_provider"
+        ctx.emit(
+            "appointment_event",
+            {
+                "appointment_event_id": _alloc(ctx, "appointment_event").next_id(),
+                "appointment_id": appointment["appointment_id"],
+                "event_type": "cancelled_provider",
+                "occurred_at": now,
+                "recorded_at": now,
+            },
+        )
+        ctx.emit(
+            "appointment",
+            {
+                "appointment_id": appointment["appointment_id"],
+                "request_id": appointment["request_id"],
+                "offer_id": appointment.get("offer_id"),
+                "patient_id": appointment["patient_id"],
+                "provider_id": appointment["provider_id"],
+                "slot_id": appointment["slot_id"],
+                "visit_type": appointment["visit_type"],
+                "modality": "video",
+                "scheduled_start": _dt(appointment["start_us"]),
+                "scheduled_end": _dt(end_us),
+                "patient_timezone": provider["tz_patient"],
+                "provider_timezone": provider["timezone"],
+                "status": "cancelled_provider",
+                "reschedule_count": 0,
+                "reschedule_of_appointment_id": None,
+                "source_created_at": _dt(appointment.get("booked_us", ctx.now_us)),
+                "source_updated_at": now,
+            },
+        )
+        block_slot(ctx, appointment["slot_id"])
+        unbook_week(ctx, appointment["provider_id"], appointment["start_us"])
+        ctx.emit(
+            "outreach_event",
+            {
+                "outreach_event_id": _alloc(ctx, "outreach_event").next_id(),
+                "kind": "re_engagement",
+                "patient_id": appointment["patient_id"],
+                "appointment_id": appointment["appointment_id"],
+                "request_id": None,
+                "delivered_at": now,
+                "responded_at": None,
+                "occurred_at": now,
+                "recorded_at": now,
+            },
+        )
+        patient = ctx.state.meta[PATIENTS].get(appointment["patient_id"], {})
+        self._open_scheduling_request(
+            ctx,
+            patient_id=appointment["patient_id"],
+            state=patient.get("state", provider["home_state"]),
+            plan_id=appointment["plan_id"],
+            service=appointment["service"],
+            request_type="follow_up",
+            intake_id=None,
+            continuity_provider=None,
+            earliest=ctx.day,
+        )
+        del ctx.state.meta[APPOINTMENTS][appointment["appointment_id"]]
+
     def _publish_slot_horizon(self, ctx: Any) -> None:
         """Rolling horizon: publish slots for day + horizon days (M4-4)."""
         horizon = self.params["scheduling"]["rolling_horizon_days"]
         target = ctx.day + timedelta(days=horizon)
+        if target.weekday() == 0:
+            # The horizon edge enters a new week: publish its capacity row first.
+            for provider_id in ctx.state.meta["providers"]:
+                ctx.emit("provider_capacity", capacity_row(ctx, provider_id, target, self.params))
         for provider_id in ctx.state.meta["providers"]:
             publish_slots_for_day(ctx, provider_id, target, self.params)
 
@@ -267,6 +400,8 @@ class TelehealthFlows:
             )
         )
         latency = int(gen.integers(80, 2500))
+        copay = self.params["eligibility"]["copay_default"]
+        deductible_remaining = round(float(gen.uniform(0, 1500)), 2)
         response_id = _alloc(ctx, "eligibility_response").next_id()
         ctx.emit(
             "eligibility_response",
@@ -274,9 +409,11 @@ class TelehealthFlows:
                 "eligibility_response_id": response_id,
                 "eligibility_request_id": request_id,
                 "status": status,
-                "copay": self.params["eligibility"]["copay_default"],
+                "copay": copay,
+                "copay_cents": to_cents(copay),
                 "coinsurance": 0.2,
-                "deductible_remaining": round(float(gen.uniform(0, 1500)), 2),
+                "deductible_remaining": deductible_remaining,
+                "deductible_remaining_cents": to_cents(deductible_remaining),
                 "auth_required": gen.random() < 0.3,
                 "coverage_effective_date": ctx.day - timedelta(days=30),
                 "coverage_active": status == "active",
@@ -444,6 +581,7 @@ class TelehealthFlows:
             "service_out_of_scope": 0,
             "not_accepting_new": 0,
             "no_open_slot": 0,
+            "at_weekly_cap": 0,
         }
         candidates: list[tuple[str, str, float, bool, bool, int]] = []
         policy = "v1"
@@ -486,7 +624,15 @@ class TelehealthFlows:
             if not matching:
                 filters["no_open_slot"] += 1
                 continue
-            slot_id, start_us = matching[0]
+            # Weekly cap: first matching slot whose provider-week still has room.
+            open_choice = next(
+                ((sid, st) for sid, st in matching if not week_is_full(ctx, provider_id, st)),
+                None,
+            )
+            if open_choice is None:
+                filters["at_weekly_cap"] += 1
+                continue
+            slot_id, start_us = open_choice
             wait_hours = (start_us - ctx.now_us) / 3.6e9
             same_provider = request["continuity_provider"] == provider_id
             candidates.append((slot_id, provider_id, wait_hours, False, same_provider, 0))
@@ -518,7 +664,7 @@ class TelehealthFlows:
                 "filtered_not_in_network": filters["not_in_network"],
                 "filtered_coverage_inactive": filters["coverage_inactive"],
                 "filtered_scope": filters["service_out_of_scope"],
-                "filtered_capacity": filters["not_accepting_new"],
+                "filtered_capacity": filters["not_accepting_new"] + filters["at_weekly_cap"],
                 "filtered_no_open_slot": filters["no_open_slot"],
                 "zero_candidate_reason": zero_reason,
                 "recorded_at": ctx.now,
@@ -603,7 +749,9 @@ class TelehealthFlows:
         accepted = gen.random() < min(accept_p, 0.95)
         responded_us = now_us + int(gen.integers(30, 6 * 3600)) * US
         if accepted:
-            self._book_from_offer(ctx, request, offer_id, slot, provider_id, responded_us)
+            self._book_from_offer(
+                ctx, request, offer_id, decision_id, slot, provider_id, responded_us
+            )
         else:
             decline = str(
                 gen.choice(
@@ -657,6 +805,7 @@ class TelehealthFlows:
         ctx: Any,
         request: dict[str, Any],
         offer_id: str,
+        decision_id: str,
         slot: dict[str, Any],
         provider_id: str,
         responded_us: int,
@@ -672,7 +821,7 @@ class TelehealthFlows:
             "appointment_offer",
             {
                 "offer_id": offer_id,
-                "decision_id": None,
+                "decision_id": decision_id,
                 "slot_id": slot["slot_id"],
                 "patient_id": request["patient_id"],
                 "offered_at": now,
@@ -729,6 +878,8 @@ class TelehealthFlows:
             "plan_id": request["plan_id"]
             or ctx.state.meta[COVERAGE].get(request["patient_id"], ""),
             "status": "scheduled",
+            "offer_id": offer_id,
+            "booked_us": responded_us,
         }
         # Close the request (and any waitlist entry).
         ctx.state.meta[REQUESTS].pop(request["request_id"], None)
@@ -877,6 +1028,8 @@ class TelehealthFlows:
             },
         )
         release_slot(ctx, appointment["slot_id"])
+        if status.startswith("cancelled"):
+            unbook_week(ctx, appointment["provider_id"], appointment["start_us"])
         if status == "no_show" and gen.random() < self.params["attendance"]["reengage_rate"]:
             # Re-engagement outreach (§6.T.2 rule 4).
             ctx.emit(
@@ -1060,6 +1213,7 @@ class TelehealthFlows:
                 "claim_id": claim_id,
                 "event_type": "submitted",
                 "amount": total_charge,
+                "amount_cents": to_cents(total_charge),
                 "reason_code": None,
                 "occurred_at": _dt(now_us),
                 "recorded_at": _dt(now_us),
@@ -1092,6 +1246,11 @@ class TelehealthFlows:
                             "amount": (
                                 0.0 if claim["denied"] else round(claim["total_charge"] * 0.8, 2)
                             ),
+                            "amount_cents": (
+                                0
+                                if claim["denied"]
+                                else to_cents(round(claim["total_charge"] * 0.8, 2))
+                            ),
                             "reason_code": "CO-197" if claim["denied"] else None,
                             "occurred_at": _dt(next_us),
                             "recorded_at": _dt(next_us),
@@ -1116,6 +1275,7 @@ class TelehealthFlows:
                             "claim_id": claim["claim_id"],
                             "event_type": "corrected",
                             "amount": None,
+                            "amount_cents": None,
                             "reason_code": None,
                             "occurred_at": _dt(next_us),
                             "recorded_at": _dt(next_us),
@@ -1132,6 +1292,7 @@ class TelehealthFlows:
                             "claim_id": claim["claim_id"],
                             "event_type": "paid",
                             "amount": round(claim["total_charge"] * 0.8, 2),
+                            "amount_cents": to_cents(round(claim["total_charge"] * 0.8, 2)),
                             "reason_code": None,
                             "occurred_at": _dt(next_us),
                             "recorded_at": _dt(next_us),
@@ -1148,6 +1309,7 @@ class TelehealthFlows:
                             "claim_id": claim["claim_id"],
                             "kind": "timely_filing",
                             "amount": claim["total_charge"],
+                            "amount_cents": to_cents(claim["total_charge"]),
                             "written_off_at": _dt(next_us),
                             "recorded_at": _dt(next_us),
                         },
@@ -1160,12 +1322,18 @@ class TelehealthFlows:
     def _queue_remit(self, ctx: Any, claim: dict[str, Any]) -> None:
         paid = round(claim["total_charge"] * 0.8, 2)
         adjustment = round(claim["total_charge"] - paid, 2)
+        # Cents: adjustment = charge - paid is derived from component cents so
+        # charge = paid + adjustment holds exactly.
+        paid_cents = to_cents(paid) or 0
         ctx.state.meta[REMIT_DUE].setdefault(claim["plan_id"], []).append(
             {
                 "claim_id": claim["claim_id"],
                 "paid": paid,
                 "adjustment": adjustment,
                 "patient_resp": 0.0,
+                "paid_cents": paid_cents,
+                "adjustment_cents": (to_cents(claim["total_charge"]) or 0) - paid_cents,
+                "patient_resp_cents": 0,
             }
         )
 
@@ -1208,9 +1376,18 @@ class TelehealthFlows:
         for plan_id, lines in list(ctx.state.meta[REMIT_DUE].items()):
             if not lines:
                 continue
+            # Checkpoints written before the cents columns existed hold queued
+            # lines without *_cents keys; derive them so those runs can resume.
+            for line in lines:
+                line.setdefault("paid_cents", to_cents(line["paid"]) or 0)
+                line.setdefault("adjustment_cents", to_cents(line["adjustment"]) or 0)
+                line.setdefault("patient_resp_cents", to_cents(line["patient_resp"]) or 0)
             payer_id = payer_of_plan.get(plan_id, "TPAY_00000001")
             remittance_id = _alloc(ctx, "remittance").next_id()
             total = round(sum(line["paid"] for line in lines), 2)
+            # Cents total is the exact sum of the line cents (may differ from
+            # to_cents(total) by a cent when float line sums drift).
+            total_cents = sum(line["paid_cents"] for line in lines)
             now_us = ctx.at_local(16, 0)
             ctx.emit(
                 "remittance",
@@ -1219,6 +1396,7 @@ class TelehealthFlows:
                     "payer_id": payer_id,
                     "method": "eft",
                     "total_amount": total,
+                    "total_amount_cents": total_cents,
                     "paid_at": _dt(now_us),
                     "recorded_at": _dt(now_us),
                 },
@@ -1231,10 +1409,13 @@ class TelehealthFlows:
                         "remittance_id": remittance_id,
                         "claim_id": line["claim_id"],
                         "paid_amount": line["paid"],
+                        "paid_amount_cents": line["paid_cents"],
                         "adjustment_group": "CO",
                         "reason_code": "CO-45",
                         "adjustment_amount": line["adjustment"],
+                        "adjustment_amount_cents": line["adjustment_cents"],
                         "patient_responsibility": line["patient_resp"],
+                        "patient_responsibility_cents": line["patient_resp_cents"],
                         "recorded_at": _dt(now_us),
                     },
                 )

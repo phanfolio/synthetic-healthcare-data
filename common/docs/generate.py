@@ -18,21 +18,17 @@ from pathlib import Path
 
 from common.schemas.dataset import DatasetSpec
 
-#: display_name per project slug.
-PROJECT_TITLES: dict[str, str] = {
-    "hospital_system": "Hospital system",
-    "behavioral_telehealth": "Behavioral telehealth",
-}
+
+def _titles() -> dict[str, str]:
+    from projects.registry import PROJECTS
+
+    return {slug: info.title for slug, info in PROJECTS.items()}
 
 
 def _project_catalogs() -> dict[str, dict[str, DatasetSpec]]:
-    from projects.behavioral_telehealth.catalog import TELEHEALTH_CATALOG
-    from projects.hospital_system.catalog import HOSPITAL_CATALOG
+    from projects.registry import PROJECTS
 
-    return {
-        "hospital_system": HOSPITAL_CATALOG,
-        "behavioral_telehealth": TELEHEALTH_CATALOG,
-    }
+    return {slug: info.catalog() for slug, info in PROJECTS.items()}
 
 
 def _mermaid_name(entity: str) -> str:
@@ -79,7 +75,7 @@ def _render_entity(spec: DatasetSpec) -> str:
 
 
 def render_data_dictionary(project: str, catalog: dict[str, DatasetSpec]) -> str:
-    title = PROJECT_TITLES.get(project, project)
+    title = _titles().get(project, project)
     out = [
         f"# Data dictionary — {title}",
         "",
@@ -162,7 +158,7 @@ def _render_er_block(name: str, specs: list[DatasetSpec], catalog: dict[str, Dat
 
 
 def render_erd(project: str, catalog: dict[str, DatasetSpec]) -> str:
-    title = PROJECT_TITLES.get(project, project)
+    title = _titles().get(project, project)
     out = [
         f"# Entity-relationship diagrams — {title}",
         "",
@@ -216,32 +212,26 @@ def render_all() -> dict[Path, str]:
         pages[Path(f"docs/erd/{project}.md")] = render_erd(project, catalog)
 
     pages[Path("docs/source-registry.md")] = render_registry_page(load_registry(repo))
-    pages[Path("docs/processes/hospital_system.md")] = _process_page(
-        "hospital system",
-        "Each diagram shows the stages one kind of record moves through, such as a bed going"
-        " from available to occupied to dirty to cleaning. An arrow is an allowed move."
-        " If the simulation ever tries a move that is not drawn here, the run stops with an"
-        " error instead of producing impossible data.",
-    )
-    pages[Path("docs/processes/behavioral_telehealth.md")] = _process_page(
-        "behavioral telehealth",
-        "Each diagram shows the stages one kind of record moves through, such as a bed going"
-        " from available to occupied to dirty to cleaning. An arrow is an allowed move."
-        " If the simulation ever tries a move that is not drawn here, the run stops with an"
-        " error instead of producing impossible data.",
-    )
-    pages[Path("docs/assumptions/hospital_system.md")] = _assumptions_page("hospital_system")
-    pages[Path("docs/assumptions/behavioral_telehealth.md")] = _assumptions_page(
-        "behavioral_telehealth"
-    )
+    from projects.registry import PROJECTS
+
+    for slug in PROJECTS:
+        pages[Path(f"docs/processes/{slug}.md")] = _process_page(slug)
+        pages[Path(f"docs/assumptions/{slug}.md")] = _assumptions_page(slug)
     return pages
 
 
-def _process_page(title: str, intro: str) -> str:
-    from projects.behavioral_telehealth.model.lifecycles import MACHINES as BT_M
-    from projects.hospital_system.model.lifecycles import MACHINES as HS_M
+def _process_page(project: str) -> str:
+    from projects.registry import get
 
-    machines = HS_M if "hospital" in title else BT_M
+    info = get(project)
+    machines = info.machines()
+    intro = (
+        "Each diagram shows the stages one kind of record moves through, such as"
+        f" {info.lifecycle_example}. An arrow is an allowed move. If the simulation ever"
+        " tries a move that is not drawn here, the run stops with an error instead of"
+        " producing impossible data."
+    )
+    title = info.title.lower()
     lines = [f"# Business processes — {title}", "", intro, ""]
     for name in sorted(machines):
         lines.append(f"## `{name}` lifecycle")
@@ -258,23 +248,23 @@ def _assumptions_page(project: str) -> str:
 
     import yaml
 
+    from projects.registry import get
+
+    info = get(project)
     repo = Path(__file__).resolve().parents[2]
-    config_name = "default.yaml" if project == "hospital_system" else "engine.yaml"
-    sidecar_path = repo / f"projects/{project}/config/assumptions.yaml"
+    config_path = info.model_config
+    sidecar_path = repo / info.assumptions
     entries = (yaml.safe_load(sidecar_path.read_text()) or {}).get("assumptions", {})
     by_tag: dict[str, list[tuple[str, dict]]] = defaultdict(list)
     for key, entry in entries.items():
         by_tag[entry.get("tag", "simplified")].append((key, entry))
-    title = {
-        "hospital_system": "Hospital system",
-        "behavioral_telehealth": "Behavioral telehealth",
-    }[project]
+    title = info.title
     lines = [
         f"# Assumptions — {title}",
         "",
         "<!-- GENERATED by `shd docs` from the assumption sidecar; do not edit. -->",
         "",
-        f"Every setting in `projects/{project}/config/{config_name}`, with its units,"
+        f"Every setting in `{config_path}`, with its units,"
         " what it means, and where it came from. Settings are grouped by a tag that says how"
         " much to trust them:",
         "",

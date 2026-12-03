@@ -58,4 +58,9 @@ def materialize(runner: ProjectRunner, as_of: date, entity: str) -> pl.DataFrame
     merged = pl.concat(frames)
     order_col = "source_updated_at" if "source_updated_at" in merged.columns else "_extracted_at"
     pk = spec.primary_keys()
-    return merged.sort(order_col, "_delivery_seq").group_by(pk).last().sort(pk)
+    # _extracted_at breaks ties: weekly snapshot images repeat a PK with equal
+    # (null) source_updated_at, and the newest delivery must win.
+    order = [order_col, "_delivery_seq"]
+    if "_extracted_at" not in order:
+        order.append("_extracted_at")
+    return merged.sort(order, maintain_order=True).group_by(pk, maintain_order=True).last().sort(pk)

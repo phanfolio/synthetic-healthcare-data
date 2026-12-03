@@ -35,6 +35,7 @@ CLAIMS = "claims"  # claim_id -> row (open lifecycle)
 COVERAGE = "coverage"  # patient_id -> active plan id
 REMIT_DUE = "remit_due"  # payer_id -> [(claim_id, paid, adj, pr)]
 FOLLOWUPS = "followups"  # pending follow-up requests to open on a day
+WEEK_BOOKED = "week_booked"  # "provider_id|week_start" -> live booked appointments
 
 HEAVY_KEYS = [PATIENTS]
 PATIENTS_TABLE = "patients_registry"
@@ -64,6 +65,7 @@ def ensure_state_stores(state: Any) -> None:
         COVERAGE,
         REMIT_DUE,
         FOLLOWUPS,
+        WEEK_BOOKED,
     ):
         meta.setdefault(
             key,
@@ -82,6 +84,7 @@ def ensure_state_stores(state: Any) -> None:
                 CLAIMS,
                 COVERAGE,
                 REMIT_DUE,
+                WEEK_BOOKED,
             )
             else [],
         )
@@ -238,6 +241,15 @@ def build_provider_network(ctx: Any, params: dict[str, Any]) -> dict[str, list[d
     ctx.state.meta.setdefault("provider_states", {})  # provider -> [states]
     ctx.state.meta.setdefault("accepting_new", {})  # provider -> bool
     gen_cfg = config
+    # Snapshot-class source timestamps (landing contract): the record's natural
+    # creation instant where one exists, else the emission instant; unchanged
+    # rows have updated == created. No RNG involved.
+    emitted = ctx.now
+
+    def stamp(created: Any = None) -> dict[str, Any]:
+        at = emitted if created is None else created
+        return {"source_created_at": at, "source_updated_at": at}
+
     for _i in range(gen_cfg["count"]):
         provider_id = IdAllocator(ctx.state.counters, "provider", ID_PREFIXES["provider"]).next_id()
         gen = ctx.keyed("bt.provider", provider_id)
@@ -256,6 +268,7 @@ def build_provider_network(ctx: Any, params: dict[str, Any]) -> dict[str, list[d
         specialty = "psychiatry" if gen.random() < 0.6 else "psychiatric_np"
         credential = "MD" if specialty == "psychiatry" else "PMHNP"
         employment = "active"
+        hired_at = _dt(to_us_safe(ctx, day0 - timedelta(days=365), 9))
         accepting = bool(gen.random() < 0.8)
         languages = '["english"]'
         rows["provider"].append(
@@ -270,6 +283,7 @@ def build_provider_network(ctx: Any, params: dict[str, Any]) -> dict[str, list[d
                 "timezone": STATE_TZ[home_state],
                 "accepting_new_patients": accepting,
                 "employment_status": employment,
+                **stamp(hired_at),
             }
         )
         rows["provider_specialty"].append(
@@ -277,6 +291,7 @@ def build_provider_network(ctx: Any, params: dict[str, Any]) -> dict[str, list[d
                 "provider_specialty_id": f"TSPE_{provider_id[-8:]}01",
                 "provider_id": provider_id,
                 "specialty": specialty,
+                **stamp(hired_at),
             }
         )
         services = ["medication_management", "therapy"]
@@ -290,6 +305,7 @@ def build_provider_network(ctx: Any, params: dict[str, Any]) -> dict[str, list[d
                     "condition_focus": str(
                         gen.choice(["anxiety", "depression", "adhd", "bipolar", "other"])
                     ),
+                    **stamp(hired_at),
                 }
             )
         ctx.state.meta["provider_services"][provider_id] = services
@@ -309,6 +325,7 @@ def build_provider_network(ctx: Any, params: dict[str, Any]) -> dict[str, list[d
                     "effective_date": lic_eff,
                     "expiration_date": lic_exp,
                     "status": "active",
+                    **stamp(_dt(to_us_safe(ctx, lic_eff, 9))),
                 }
             )
             ctx.state.meta["licenses"][provider_id][st] = (
@@ -333,6 +350,7 @@ def build_provider_network(ctx: Any, params: dict[str, Any]) -> dict[str, list[d
                         "plan_id": plan_id,
                         "effective_date": eff,
                         "termination_date": None,
+                        **stamp(_dt(to_us_safe(ctx, eff, 9))),
                     }
                 )
                 ctx.state.meta["network"][provider_id][plan_id] = eff.isoformat()
@@ -353,6 +371,7 @@ def build_provider_network(ctx: Any, params: dict[str, Any]) -> dict[str, list[d
                         "effective_date": eff,
                         "decided_at": _dt(to_us_safe(ctx, eff, 12)),
                         "status": "submitted",
+                        **stamp(_dt(to_us_safe(ctx, submitted, 9))),
                     }
                 )
         rows["provider_employment"].append(
@@ -364,26 +383,24 @@ def build_provider_network(ctx: Any, params: dict[str, Any]) -> dict[str, list[d
                 "status": "active",
                 "started_at": _dt(to_us_safe(ctx, day0 - timedelta(days=365), 9)),
                 "ended_at": None,
+                **stamp(hired_at),
             }
         )
-        # Weekly capacity rows for the current + next weeks (snapshot class).
+        # Weekly capacity rows for every week the rolling slot horizon touches
+        # (day 0 .. day 0 + horizon); the daily hook adds each later week.
         week_start = day0 - timedelta(days=day0.weekday())
         weekly_cap = int(gen.integers(gen_cfg["min_weekly"], gen_cfg["max_weekly"] + 1))
         ctx.state.meta.setdefault("weekly_caps", {})[provider_id] = weekly_cap
         ctx.state.meta.setdefault("new_patient_quota", {})[provider_id] = max(2, weekly_cap // 6)
-        for w in range(6):
+        horizon_days = int(params["scheduling"]["rolling_horizon_days"])
+        last_week = day0 + timedelta(days=horizon_days)
+        last_week -= timedelta(days=last_week.weekday())
+        w = 0
+        while week_start + timedelta(days=7 * w) <= last_week:
             rows["provider_capacity"].append(
-                {
-                    "provider_capacity_id": IdAllocator(
-                        ctx.state.counters, "provider_capacity", ID_PREFIXES["provider_capacity"]
-                    ).next_id(),
-                    "provider_id": provider_id,
-                    "week_start": week_start + timedelta(days=7 * w),
-                    "weekly_cap": weekly_cap,
-                    "new_patient_quota": max(2, weekly_cap // 6),
-                    "panel_cap": gen_cfg["panel_cap"],
-                }
+                capacity_row(ctx, provider_id, week_start + timedelta(days=7 * w), params)
             )
+            w += 1
         # Schedule template: 4 weekdays, 8:00-17:00 local, two visit types.
         for weekday in (0, 1, 2, 3, 4)[: int(gen.integers(3, 6))]:
             for vt, minutes in (("new_eval", 60), ("follow_up", 30), ("therapy", 50)):
@@ -397,6 +414,7 @@ def build_provider_network(ctx: Any, params: dict[str, Any]) -> dict[str, list[d
                         "start_minute": start_minute,
                         "end_minute": end_minute,
                         "visit_type": vt,
+                        **stamp(),
                     }
                 )
                 ctx.state.meta.setdefault("templates", []).append(
@@ -412,6 +430,24 @@ def build_provider_network(ctx: Any, params: dict[str, Any]) -> dict[str, list[d
     return rows
 
 
+def capacity_row(
+    ctx: Any, provider_id: str, week_start: Any, params: dict[str, Any]
+) -> dict[str, Any]:
+    """One ``provider_capacity`` row; limits mirror what the booking counter enforces."""
+    return {
+        "provider_capacity_id": IdAllocator(
+            ctx.state.counters, "provider_capacity", ID_PREFIXES["provider_capacity"]
+        ).next_id(),
+        "provider_id": provider_id,
+        "week_start": week_start,
+        "weekly_cap": ctx.state.meta["weekly_caps"][provider_id],
+        "new_patient_quota": ctx.state.meta["new_patient_quota"][provider_id],
+        "panel_cap": params["providers"]["panel_cap"],
+        "source_created_at": ctx.now,
+        "source_updated_at": ctx.now,
+    }
+
+
 def to_us_safe(ctx: Any, day: Any, hour: int) -> int:
     from datetime import time as _time
 
@@ -422,6 +458,52 @@ def to_us_safe(ctx: Any, day: Any, hour: int) -> int:
 # Slot index (M4-4): the N-1 fix
 
 
+def shortage_key(spec: Any) -> str:
+    return f"{spec.name}|{spec.start.isoformat()}"
+
+
+def shortage_providers(ctx: Any, spec: Any) -> list[str]:
+    """Providers a ``provider_shortage`` scenario takes offline (deterministic, memoised).
+
+    A keyed ``magnitude`` share of the (optionally ``targets``-filtered) providers,
+    drawn from a NEW keyed stream so no existing draw moves (ADR-003).
+    """
+    memo = ctx.state.meta.setdefault("shortage_sets", {})
+    key = shortage_key(spec)
+    if key not in memo:
+        providers = ctx.state.meta["providers"]
+        eligible = sorted(
+            pid
+            for pid, meta in providers.items()
+            if all(
+                str(meta.get(tk, meta.get(f"home_{tk}"))) == str(tv)
+                for tk, tv in spec.targets.items()
+            )
+        )
+        count = min(len(eligible), round(len(eligible) * spec.magnitude))
+        gen = ctx.keyed("bt.shortage", key)
+        picked = gen.choice(len(eligible), size=count, replace=False) if count else []
+        memo[key] = sorted(eligible[int(i)] for i in picked)
+    return list(memo[key])
+
+
+def provider_unavailable(ctx: Any, provider_id: str, day: Any) -> bool:
+    """True when a ``provider_shortage`` is live today and covers slot ``day`` for this provider.
+
+    Slots published before the window opens exist until the scenario starts
+    (then they are withdrawn), so the check also requires ``ctx.day`` active.
+    """
+    for spec in ctx.run.scenarios:
+        if (
+            spec.kind == "provider_shortage"
+            and spec.active_on(ctx.day)
+            and spec.active_on(day)
+            and provider_id in shortage_providers(ctx, spec)
+        ):
+            return True
+    return False
+
+
 def publish_slots_for_day(ctx: Any, provider_id: str, day: Any, params: dict[str, Any]) -> int:
     """Publish one day's slots for a provider (rolling horizon entry).
 
@@ -430,6 +512,8 @@ def publish_slots_for_day(ctx: Any, provider_id: str, day: Any, params: dict[str
     """
     from zoneinfo import ZoneInfo
 
+    if provider_unavailable(ctx, provider_id, day):
+        return 0
     templates = [
         t
         for t in ctx.state.meta.get("templates", [])
@@ -526,13 +610,55 @@ def _emit_slot_event(ctx: Any, slot_id: str, event_type: str, occurred_us: int) 
     )
 
 
+def week_key(ctx: Any, provider_id: str, start_us: int) -> str:
+    """Capacity-week key: provider-local Monday of the slot start (as ``provider_capacity``)."""
+    from zoneinfo import ZoneInfo
+
+    tz = ZoneInfo(ctx.state.meta["providers"][provider_id]["timezone"])
+    local_day = datetime.fromtimestamp(start_us / US, tz=tz).date()
+    return f"{provider_id}|{(local_day - timedelta(days=local_day.weekday())).isoformat()}"
+
+
+def week_is_full(ctx: Any, provider_id: str, start_us: int) -> bool:
+    """True when the provider's weekly cap is already used up for the slot's week."""
+    cap = ctx.state.meta.get("weekly_caps", {}).get(provider_id)
+    if cap is None:
+        return False
+    return (
+        int(ctx.state.meta.setdefault(WEEK_BOOKED, {}).get(week_key(ctx, provider_id, start_us), 0))
+        >= cap
+    )
+
+
+def unbook_week(ctx: Any, provider_id: str, start_us: int) -> None:
+    """Release one booking from the provider-week counter (cancelled appointment)."""
+    booked = ctx.state.meta.setdefault(WEEK_BOOKED, {})
+    key = week_key(ctx, provider_id, start_us)
+    if booked.get(key, 0) > 0:
+        booked[key] -= 1
+
+
 def book_slot(ctx: Any, slot_id: str) -> None:
     slot = ctx.state.meta[SLOTS][slot_id]
     slot["status"] = "booked"
     provider_id = slot["provider_id"]
+    key = week_key(ctx, provider_id, slot["start_us"])
+    booked = ctx.state.meta.setdefault(WEEK_BOOKED, {})
+    booked[key] = booked.get(key, 0) + 1
     ctx.state.meta[OPEN_BY_PROVIDER].get(provider_id, {}).pop(slot_id, None)
     _emit_slot_event(ctx, slot_id, "booked", ctx.now_us)
     _emit_slot_image(ctx, slot, "booked")
+
+
+def block_slot(ctx: Any, slot_id: str) -> None:
+    """Withdraw a slot (provider unavailable): out of the open index, never reopened."""
+    slot = ctx.state.meta[SLOTS].get(slot_id)
+    if slot is None:
+        return
+    slot["status"] = "blocked"
+    ctx.state.meta[OPEN_BY_PROVIDER].get(slot["provider_id"], {}).pop(slot_id, None)
+    _emit_slot_event(ctx, slot_id, "blocked", ctx.now_us)
+    _emit_slot_image(ctx, slot, "blocked")
 
 
 def release_slot(ctx: Any, slot_id: str) -> None:

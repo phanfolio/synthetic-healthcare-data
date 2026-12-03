@@ -369,9 +369,11 @@ Every delivered row also carries bookkeeping columns (`_batch_id`, `_delivery_se
 | `eligibility_response_id` | Utf8 | yes | PK |  |  | yes | Response identifier (TREP_ prefix). |
 | `eligibility_request_id` | Utf8 | yes | FK -> eligibility_request.eligibility_request_id |  |  | yes | Request being answered. |
 | `status` | Utf8 | yes |  | active, inactive, not_found, error_timeout |  | yes | Verification outcome. |
-| `copay` | Float64 | no |  |  |  | yes | Plan copay for behavioral visits (hypothetical). |
+| `copay` | Float64 | no |  |  |  | yes | Plan copay for behavioral visits (hypothetical). Deprecated for arithmetic: use copay_cents. |
+| `copay_cents` | Int64 | no |  |  |  | yes | Plan copay for behavioral visits (hypothetical) in integer USD cents (exact; prefer this column for sums and reconciliation). |
 | `coinsurance` | Float64 | no |  |  |  | yes | Coinsurance fraction. |
-| `deductible_remaining` | Float64 | no |  |  |  | yes | Remaining deductible (hypothetical). |
+| `deductible_remaining` | Float64 | no |  |  |  | yes | Remaining deductible (hypothetical). Deprecated for arithmetic: use deductible_remaining_cents. |
+| `deductible_remaining_cents` | Int64 | no |  |  |  | yes | Remaining deductible (hypothetical) in integer USD cents (exact; prefer this column for sums and reconciliation). |
 | `auth_required` | Boolean | no |  |  |  | yes | Whether prior authorization is required for the service. |
 | `coverage_effective_date` | Date | no |  |  |  | yes | Coverage effective date as returned. |
 | `coverage_active` | Boolean | no |  |  |  | yes | Coverage active on the DOS. |
@@ -397,7 +399,8 @@ Every delivered row also carries bookkeeping columns (`_batch_id`, `_delivery_se
 | `fee_schedule_id` | Utf8 | yes | PK |  |  | yes | Fee row identifier (TFEE_ prefix). |
 | `plan_id` | Utf8 | yes | FK -> plan.plan_id |  |  | yes | Plan of the fee. |
 | `service_code` | Utf8 | yes |  |  |  | yes | Illustrative CPT-style service code. |
-| `allowed_amount` | Float64 | yes |  |  |  | yes | Hypothetical allowed amount (USD). |
+| `allowed_amount` | Float64 | yes |  |  |  | yes | Hypothetical allowed amount (USD). Deprecated for arithmetic: use allowed_amount_cents. |
+| `allowed_amount_cents` | Int64 | yes |  |  |  | yes | Hypothetical allowed amount in integer USD cents (exact; prefer this column for sums and reconciliation). |
 
 ### `patient_coverage`
 
@@ -643,7 +646,8 @@ Every delivered row also carries bookkeeping columns (`_batch_id`, `_delivery_se
 | `campaign_spend_daily_id` | Utf8 | yes | PK |  |  | yes | Spend row identifier (TCSD_ prefix). |
 | `campaign_id` | Utf8 | yes | FK -> campaign.campaign_id |  |  | yes | Campaign spending. |
 | `spend_date` | Date | yes |  |  |  | yes | Spend business date. |
-| `spend` | Float64 | yes |  |  |  | yes | Spend on the day (USD). |
+| `spend` | Float64 | yes |  |  |  | yes | Spend on the day (USD). Deprecated for arithmetic: use spend_cents. |
+| `spend_cents` | Int64 | yes |  |  |  | yes | Spend on the day in integer USD cents (exact; prefer this column for sums and reconciliation). |
 | `occurred_at` | DatetimeUTC | yes |  |  | occurred | no | End of the spend day. |
 | `recorded_at` | DatetimeUTC | yes |  |  | recorded | no | When marketing recorded the spend. |
 
@@ -682,10 +686,12 @@ Every delivered row also carries bookkeeping columns (`_batch_id`, `_delivery_se
 | `provider_id` | Utf8 | yes | FK -> provider.provider_id |  |  | yes | Rendering provider. |
 | `plan_id` | Utf8 | no | FK -> plan.plan_id |  |  | yes | Plan billed. |
 | `service_date` | Date | yes |  |  |  | yes | Date of service. |
-| `total_charge` | Float64 | yes |  |  |  | yes | Sum of claim-line charges (USD). |
+| `total_charge` | Float64 | yes |  |  |  | yes | Sum of claim-line charges (USD). Deprecated for arithmetic: use total_charge_cents. |
+| `total_charge_cents` | Int64 | yes |  |  |  | yes | Sum of claim-line charges in integer USD cents (exact; prefer this column for sums and reconciliation). |
 | `status` | Utf8 | yes |  | draft, submitted, clearinghouse_accepted, clearinghouse_rejected, adjudicated, denied, corrected, resubmitted, paid, partially_paid, appealed, written_off, closed |  | no | Claim lifecycle state (ADR-008 machine). |
 | `submitted_at` | DatetimeUTC | no |  |  | occurred | yes | Submission instant; null while draft. |
-| `open_balance` | Float64 | yes |  |  |  | yes | Charge not yet resolved by payments, adjustments or write-offs. |
+| `open_balance` | Float64 | yes |  |  |  | yes | Charge not yet resolved by payments, adjustments or write-offs. Deprecated for arithmetic: use open_balance_cents. |
+| `open_balance_cents` | Int64 | yes |  |  |  | yes | Charge not yet resolved by payments, adjustments or write-offs in integer USD cents (exact; prefer this column for sums and reconciliation). |
 | `source_created_at` | DatetimeUTC | yes |  |  | source_created | no | First write of the claim row. |
 | `source_updated_at` | DatetimeUTC | yes |  |  | source_updated | no | Last write of the claim row. |
 
@@ -704,7 +710,8 @@ Every delivered row also carries bookkeeping columns (`_batch_id`, `_delivery_se
 | `claim_event_id` | Utf8 | yes | PK |  |  | yes | Event identifier (TCLE_ prefix). |
 | `claim_id` | Utf8 | yes | FK -> claim.claim_id |  |  | yes | Claim of the event. |
 | `event_type` | Utf8 | yes |  | submitted, clearinghouse_accepted, clearinghouse_rejected, adjudicated, denied, corrected, resubmitted, paid, partially_paid, adjusted, appealed, written_off |  | yes | Lifecycle step. |
-| `amount` | Float64 | no |  |  |  | yes | Monetary amount of the step, where applicable. |
+| `amount` | Float64 | no |  |  |  | yes | Monetary amount of the step, where applicable. Deprecated for arithmetic: use amount_cents. |
+| `amount_cents` | Int64 | no |  |  |  | yes | Monetary amount of the step, where applicable in integer USD cents (exact; prefer this column for sums and reconciliation). |
 | `reason_code` | Utf8 | no |  |  |  | yes | Illustrative denial/adjustment reason code (verify against X12 CARC). |
 | `occurred_at` | DatetimeUTC | yes |  |  | occurred | no | When the step happened. |
 | `recorded_at` | DatetimeUTC | yes |  |  | recorded | no | When the revenue system recorded it. |
@@ -725,7 +732,8 @@ Every delivered row also carries bookkeeping columns (`_batch_id`, `_delivery_se
 | `claim_id` | Utf8 | yes | FK -> claim.claim_id |  |  | yes | Owning claim. |
 | `line_number` | Int32 | yes |  |  |  | yes | Line sequence within the claim. |
 | `service_code` | Utf8 | yes |  |  |  | yes | Illustrative CPT-style code. |
-| `charge` | Float64 | yes |  |  |  | yes | Line charge (USD). |
+| `charge` | Float64 | yes |  |  |  | yes | Line charge (USD). Deprecated for arithmetic: use charge_cents. |
+| `charge_cents` | Int64 | yes |  |  |  | yes | Line charge in integer USD cents (exact; prefer this column for sums and reconciliation). |
 | `source_created_at` | DatetimeUTC | yes |  |  | source_created | no | First write of the line row. |
 | `source_updated_at` | DatetimeUTC | yes |  |  | source_updated | no | Last write of the line row. |
 
@@ -745,7 +753,8 @@ Every delivered row also carries bookkeeping columns (`_batch_id`, `_delivery_se
 | `statement_id` | Utf8 | no | FK -> patient_statement.patient_statement_id |  |  | yes | Statement being paid. |
 | `claim_id` | Utf8 | yes | FK -> claim.claim_id |  |  | yes | Claim being paid. |
 | `patient_id` | Utf8 | yes | FK -> patient.patient_id |  |  | yes | Paying patient. |
-| `amount` | Float64 | yes |  |  |  | yes | Amount paid (USD). |
+| `amount` | Float64 | yes |  |  |  | yes | Amount paid (USD). Deprecated for arithmetic: use amount_cents. |
+| `amount_cents` | Int64 | yes |  |  |  | yes | Amount paid in integer USD cents (exact; prefer this column for sums and reconciliation). |
 | `paid_at` | DatetimeUTC | yes |  |  | occurred | no | When payment arrived. |
 | `recorded_at` | DatetimeUTC | yes |  |  | recorded | no | When the revenue system recorded it. |
 
@@ -764,7 +773,8 @@ Every delivered row also carries bookkeeping columns (`_batch_id`, `_delivery_se
 | `patient_statement_id` | Utf8 | yes | PK |  |  | yes | Statement identifier (TPST_ prefix). |
 | `claim_id` | Utf8 | yes | FK -> claim.claim_id |  |  | yes | Claim being collected. |
 | `patient_id` | Utf8 | yes | FK -> patient.patient_id |  |  | yes | Patient billed. |
-| `amount_due` | Float64 | yes |  |  |  | yes | Patient responsibility due (USD). |
+| `amount_due` | Float64 | yes |  |  |  | yes | Patient responsibility due (USD). Deprecated for arithmetic: use amount_due_cents. |
+| `amount_due_cents` | Int64 | yes |  |  |  | yes | Patient responsibility due in integer USD cents (exact; prefer this column for sums and reconciliation). |
 | `issued_at` | DatetimeUTC | yes |  |  | occurred | no | When the statement was issued. |
 | `recorded_at` | DatetimeUTC | yes |  |  | recorded | no | When the revenue system recorded it. |
 
@@ -784,7 +794,8 @@ Every delivered row also carries bookkeeping columns (`_batch_id`, `_delivery_se
 | `claim_id` | Utf8 | yes | FK -> claim.claim_id |  |  | yes | Claim overpaid. |
 | `patient_id` | Utf8 | no | FK -> patient.patient_id |  |  | yes | Patient credited, for patient refunds. |
 | `kind` | Utf8 | yes |  | payer_recoupment, patient_credit |  | yes | Refund type. |
-| `amount` | Float64 | yes |  |  |  | yes | Amount refunded (USD). |
+| `amount` | Float64 | yes |  |  |  | yes | Amount refunded (USD). Deprecated for arithmetic: use amount_cents. |
+| `amount_cents` | Int64 | yes |  |  |  | yes | Amount refunded in integer USD cents (exact; prefer this column for sums and reconciliation). |
 | `refunded_at` | DatetimeUTC | yes |  |  | occurred | no | When the refund was issued. |
 | `recorded_at` | DatetimeUTC | yes |  |  | recorded | no | When the revenue system recorded it. |
 
@@ -803,7 +814,8 @@ Every delivered row also carries bookkeeping columns (`_batch_id`, `_delivery_se
 | `remittance_id` | Utf8 | yes | PK |  |  | yes | Remittance identifier (TREM_ prefix). |
 | `payer_id` | Utf8 | yes | FK -> payer.payer_id |  |  | yes | Paying payer. |
 | `method` | Utf8 | yes |  | check, eft |  | yes | Payment method. |
-| `total_amount` | Float64 | yes |  |  |  | yes | Total remitted (USD). |
+| `total_amount` | Float64 | yes |  |  |  | yes | Total remitted (USD). Deprecated for arithmetic: use total_amount_cents. |
+| `total_amount_cents` | Int64 | yes |  |  |  | yes | Total remitted in integer USD cents (exact; prefer this column for sums and reconciliation). |
 | `paid_at` | DatetimeUTC | yes |  |  | occurred | no | When payment was issued. |
 | `recorded_at` | DatetimeUTC | yes |  |  | recorded | no | When the revenue system recorded the remittance. |
 
@@ -824,11 +836,14 @@ Every delivered row also carries bookkeeping columns (`_batch_id`, `_delivery_se
 | `remittance_line_id` | Utf8 | yes | PK |  |  | yes | Line identifier (TRML_ prefix). |
 | `remittance_id` | Utf8 | yes | FK -> remittance.remittance_id |  |  | yes | Owning remittance. |
 | `claim_id` | Utf8 | yes | FK -> claim.claim_id |  |  | yes | Claim being remitted. |
-| `paid_amount` | Float64 | yes |  |  |  | yes | Amount paid for the claim (USD). |
+| `paid_amount` | Float64 | yes |  |  |  | yes | Amount paid for the claim (USD). Deprecated for arithmetic: use paid_amount_cents. |
+| `paid_amount_cents` | Int64 | yes |  |  |  | yes | Amount paid for the claim in integer USD cents (exact; prefer this column for sums and reconciliation). |
 | `adjustment_group` | Utf8 | yes |  | CO, PR, OA |  | yes | X12 adjustment group. |
 | `reason_code` | Utf8 | yes |  | CO-45, PR-1, PR-2, PR-3, CO-197, CO-27, CO-16, CO-18, CO-29, CO-50 |  | yes | Illustrative CARC code; verify against the X12 CARC list. |
-| `adjustment_amount` | Float64 | yes |  |  |  | yes | Adjusted-off amount (USD). |
-| `patient_responsibility` | Float64 | yes |  |  |  | yes | Portion assigned to the patient (PR group). |
+| `adjustment_amount` | Float64 | yes |  |  |  | yes | Adjusted-off amount (USD). Deprecated for arithmetic: use adjustment_amount_cents. |
+| `adjustment_amount_cents` | Int64 | yes |  |  |  | yes | Adjusted-off amount in integer USD cents (exact; prefer this column for sums and reconciliation). |
+| `patient_responsibility` | Float64 | yes |  |  |  | yes | Portion assigned to the patient (PR group). Deprecated for arithmetic: use patient_responsibility_cents. |
+| `patient_responsibility_cents` | Int64 | yes |  |  |  | yes | Portion assigned to the patient (PR group) in integer USD cents (exact; prefer this column for sums and reconciliation). |
 | `recorded_at` | DatetimeUTC | yes |  |  | recorded | no | When the line was recorded. |
 
 ### `write_off`
@@ -846,7 +861,8 @@ Every delivered row also carries bookkeeping columns (`_batch_id`, `_delivery_se
 | `write_off_id` | Utf8 | yes | PK |  |  | yes | Write-off identifier (TWRO_ prefix). |
 | `claim_id` | Utf8 | yes | FK -> claim.claim_id |  |  | yes | Claim written off. |
 | `kind` | Utf8 | yes |  | timely_filing, small_balance, bad_debt |  | yes | Write-off reason. |
-| `amount` | Float64 | yes |  |  |  | yes | Amount written off (USD). |
+| `amount` | Float64 | yes |  |  |  | yes | Amount written off (USD). Deprecated for arithmetic: use amount_cents. |
+| `amount_cents` | Int64 | yes |  |  |  | yes | Amount written off in integer USD cents (exact; prefer this column for sums and reconciliation). |
 | `written_off_at` | DatetimeUTC | yes |  |  | occurred | no | When the write-off was posted. |
 | `recorded_at` | DatetimeUTC | yes |  |  | recorded | no | When the revenue system recorded it. |
 
