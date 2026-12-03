@@ -29,9 +29,8 @@ place to practice on something that behaves like the real thing.
 - [How it works](#how-it-works)
 - [What you get](#what-you-get)
 - [Loading it](#loading-it)
-- [Where things stand](#where-things-stand-2026-11-29)
-- [Honest limitations](#honest-limitations)
-- [Try it](#try-it)
+- [Limitations](#limitations)
+- [Running it](#running-it)
 - [For developers](#for-developers)
 
 ## The three pretend organizations
