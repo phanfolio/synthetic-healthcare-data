@@ -12,31 +12,6 @@ produce, including the kinds of mistakes real software makes.
 
 Nobody in this data is real. Every patient, provider, and hospital is invented.
 
-## Contents
-
-- [Why make fake data?](#why-make-fake-data)
-- [The three pretend organizations](#the-three-pretend-organizations)
-- [How it works](#how-it-works)
-  - [In plain words](#in-plain-words)
-  - [Words you will see](#words-you-will-see)
-  - [Messy on purpose](#messy-on-purpose)
-- [What you get](#what-you-get)
-  - [The source material: `landing/`](#the-source-material-landing)
-  - [Why every file comes twice](#why-every-file-comes-twice)
-  - [Four kinds of table](#four-kinds-of-table)
-- [Loading it](#loading-it)
-- [Where things stand](#where-things-stand-2026-11-29)
-- [Honest limitations](#honest-limitations)
-- [Try it](#try-it)
-- [For developers](#for-developers)
-  - [Repository layout](#repository-layout)
-  - [The delivery contract](#the-delivery-contract)
-  - [Determinism and idempotency](#determinism-and-idempotency)
-  - [Provenance](#provenance)
-  - [Testing](#testing)
-  - [Docker](#docker)
-  - [Documentation site](#documentation-site)
-
 ## Why make fake data?
 
 Teams that build dashboards, forecasts, and data pipelines need realistic data to build
@@ -47,6 +22,17 @@ suspiciously clean.
 
 This project fills that gap. Think of it as a flight simulator for data teams: a safe
 place to practice on something that behaves like the real thing.
+
+## Contents
+
+- [The three pretend organizations](#the-three-pretend-organizations)
+- [How it works](#how-it-works)
+- [What you get](#what-you-get)
+- [Loading it](#loading-it)
+- [Where things stand](#where-things-stand-2026-11-29)
+- [Honest limitations](#honest-limitations)
+- [Try it](#try-it)
+- [For developers](#for-developers)
 
 ## The three pretend organizations
 
